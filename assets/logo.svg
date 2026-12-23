@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="120" viewBox="0 0 480 120">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd76a"/>
+      <stop offset="1" stop-color="#ff7a45"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="472" height="112" rx="16" fill="#1b2230" stroke="url(#g)" stroke-width="4"/>
+  <text x="240" y="66" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="42" font-weight="700" fill="url(#g)">MOVIE ENGINE</text>
+  <text x="240" y="96" text-anchor="middle" font-family="Microsoft YaHei, Arial, sans-serif" font-size="16" fill="#9fb0c8">HTML + JavaScript Movie Player</text>
+</svg>

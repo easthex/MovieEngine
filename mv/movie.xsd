@@ -1,0 +1,301 @@
+<?xml version="1.0"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="mv" xmlns="mv" elementFormDefault="qualified">
+  <xs:attributeGroup name="attribute_clip">
+    <xs:attribute name="delay">
+      <xs:annotation>
+        <xs:documentation>
+          float delay：延后几秒执行。
+        </xs:documentation>
+      </xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:float">
+          <xs:minInclusive value="0" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="scene" type="xs:string">
+      <xs:annotation>
+        <xs:documentation>
+          string scene：场景名称。
+          如果场景不存在，该clip立即完成。
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+    <xs:attribute name="index" type="xs:int">
+      <xs:annotation>
+        <xs:documentation>
+          int index：排序号。
+          使用模板时，会按照排序号重新排列clip。
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
+  </xs:attributeGroup>
+  <xs:attributeGroup name="attribute_action">
+    <xs:attribute name="delay">
+      <xs:annotation>
+        <xs:documentation>
+          float delay：延后几秒执行。
+        </xs:documentation>
+      </xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:float">
+          <xs:minInclusive value="0" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="match-host">
+      <xs:annotation>
+        <xs:documentation>
+          int match：匹配对象。
+          可选：Source、Target。
+        </xs:documentation>
+      </xs:annotation>
+      <xs:simpleType>
+        <xs:restriction base="xs:string">
+          <xs:enumeration value="Source">
+            <xs:annotation>
+              <xs:documentation>
+                匹配源对象。
+              </xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+          <xs:enumeration value="Target">
+            <xs:annotation>
+              <xs:documentation>
+                匹配目标对象。
+              </xs:documentation>
+            </xs:annotation>
+          </xs:enumeration>
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+  </xs:attributeGroup>
+  <xs:group name="element_clip">
+    <xs:choice>
+      <xs:element name="clip">
+        <xs:annotation>
+          <xs:documentation>
+            clip由并发执行的多个action组成。所有action完成后，clip完成。
+            属性：delay、scene、index。
+          </xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:choice minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="sound" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  播放音效。
+                  属性：src、delay。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="src" use="required">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string src：文件路径。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="music" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  播放音乐。
+                  属性：src、loop、delay。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="src" use="required">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string src：文件路径。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="loop">
+                  <xs:annotation>
+                    <xs:documentation>
+                      bool loop：是否循环播放。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:boolean">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="image" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  显示图片。
+                  属性：src、x、y、width、height、duration、delay。
+                  duration 大于0时，显示指定秒数后移除并完成；
+                  duration 缺省或为0时，图片保持显示直到movie结束。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="src" use="required">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string src：图片路径。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="x" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float x：图片左上角横坐标（像素），默认为0。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="y" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float y：图片左上角纵坐标（像素），默认为0。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="width" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float width：图片宽度（像素），缺省使用原始宽度。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="height" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float height：图片高度（像素），缺省使用原始高度。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="duration">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float duration：显示时长（秒）。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+          </xs:choice>
+          <xs:attributeGroup ref="attribute_clip" />
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+  </xs:group>
+  <xs:group name="element_loop">
+    <xs:choice>
+      <xs:element name="loop">
+        <xs:annotation>
+          <xs:documentation>
+            循环执行子节点上的clip。
+            属性：repeat。
+          </xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+          <xs:sequence minOccurs="1">
+            <xs:group ref="element_clip" minOccurs="1" maxOccurs="unbounded" />
+          </xs:sequence>
+          <xs:attribute name="repeat" use="required">
+            <xs:annotation>
+              <xs:documentation>
+                int repeat：循环次数，默认为1。
+              </xs:documentation>
+            </xs:annotation>
+            <xs:simpleType>
+              <xs:restriction base="xs:int">
+                <xs:minInclusive value="1" />
+              </xs:restriction>
+            </xs:simpleType>
+          </xs:attribute>
+        </xs:complexType>
+      </xs:element>
+    </xs:choice>
+  </xs:group>
+  <xs:element name="movie">
+    <xs:annotation>
+      <xs:documentation>
+        每个文件包含一个movie，movie由顺序执行的多个clip组成。
+        所有clip完成后，movie完成。
+        属性：id、tag、template、concurrent、scenes、desc。
+      </xs:documentation>
+    </xs:annotation>
+    <xs:complexType>
+      <xs:choice minOccurs="0" maxOccurs="unbounded">
+        <xs:group ref="element_clip" minOccurs="0" maxOccurs="unbounded" />
+        <xs:group ref="element_loop" minOccurs="0" maxOccurs="unbounded" />
+      </xs:choice>
+      <xs:attribute name="id" use="required">
+        <xs:annotation>
+          <xs:documentation>
+            int id：movie唯一编号。
+          </xs:documentation>
+        </xs:annotation>
+        <xs:simpleType>
+          <xs:restriction base="xs:int">
+            <xs:pattern value="[1-9][0-9]{0,5}|[5-6][0-9]{6}" />
+          </xs:restriction>
+        </xs:simpleType>
+      </xs:attribute>
+      <xs:attribute name="tag" type="xs:int">
+        <xs:annotation>
+          <xs:documentation>
+            int tag：movie的自定义标记。
+          </xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
+      <xs:attribute name="template" type="xs:int">
+        <xs:annotation>
+          <xs:documentation>
+            int template：模板movie的编号，将从模板复制数据。
+          </xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
+      <xs:attribute name="concurrent" type="xs:boolean">
+        <xs:annotation>
+          <xs:documentation>
+            bool concurrent：是否并发执行。
+          </xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
+      <xs:attribute name="scenes" type="xs:string">
+        <xs:annotation>
+          <xs:documentation>
+            string scenes：匹配场景名称集合，以逗号分隔。
+            如果场景不匹配，该movie不会执行。
+          </xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
+      <xs:attribute name="desc" type="xs:string" use="optional">
+        <xs:annotation>
+          <xs:documentation>
+            string desc：movie描述。
+          </xs:documentation>
+        </xs:annotation>
+      </xs:attribute>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

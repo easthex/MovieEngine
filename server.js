@@ -1,0 +1,162 @@
+// server.js
+// 零依赖静态服务器，并提供 /api/movies 自动列出 mv 目录下的所有 xml。
+// 用法: node server.js [port]
+
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const { exec } = require('child_process');
+
+const ROOT = __dirname;
+const PORT = parseInt(process.argv[2], 10) || 8080;
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.xsd': 'application/xml; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.wav': 'audio/wav',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.mp4': 'video/mp4',
+};
+
+function readMovieMeta(fileName) {
+  const filePath = path.join(ROOT, 'mv', fileName);
+  let attrs = '';
+  try {
+    const text = fs.readFileSync(filePath, 'utf8');
+    const match = /<movie\b([^>]*)>/i.exec(text);
+    if (match) attrs = match[1];
+  } catch (err) {
+    // ignore
+  }
+  const getAttr = (name) => {
+    const reg = new RegExp(`${name}\\s*=\\s*["']([^"']*)["']`, 'i');
+    const m = reg.exec(attrs);
+    return m ? m[1] : '';
+  };
+  const fallbackId = parseInt(path.basename(fileName, path.extname(fileName)), 10);
+  const id = parseInt(getAttr('id'), 10) || (Number.isFinite(fallbackId) ? fallbackId : 0);
+  const desc = getAttr('desc');
+  return {
+    id,
+    file: `mv/${fileName}`,
+    name: desc || fileName,
+  };
+}
+
+function listMovies() {
+  const mvDir = path.join(ROOT, 'mv');
+  let files = [];
+  try {
+    files = fs.readdirSync(mvDir)
+      .filter((name) => name.toLowerCase().endsWith('.xml'))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+  } catch (err) {
+    console.error('[server] 读取 mv 目录失败:', err.message);
+  }
+  const movies = files.map(readMovieMeta);
+  movies.sort((a, b) => (a.id - b.id) || a.file.localeCompare(b.file));
+  return movies;
+}
+
+function sendJson(res, status, data) {
+  const body = JSON.stringify(data, null, 2);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  });
+  res.end(body);
+}
+
+function sendFile(res, filePath) {
+  fs.stat(filePath, (err, stat) => {
+    if (err || !stat.isFile()) {
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Not Found');
+      return;
+    }
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Cache-Control': 'no-store',
+    });
+    fs.createReadStream(filePath).pipe(res);
+  });
+}
+
+const server = http.createServer((req, res) => {
+  let urlPath;
+  try {
+    urlPath = decodeURIComponent(new URL(req.url, `http://${req.headers.host || 'localhost'}`).pathname);
+  } catch (err) {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Bad Request');
+    return;
+  }
+
+  if (urlPath === '/api/movies') {
+    sendJson(res, 200, listMovies());
+    return;
+  }
+
+  if (urlPath === '/') {
+    urlPath = '/index.html';
+  }
+
+  // 禁止目录穿越
+  const filePath = path.normalize(path.join(ROOT, urlPath));
+  if (!filePath.startsWith(ROOT)) {
+    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Forbidden');
+    return;
+  }
+
+  // 如果请求的是 mv/ 目录，返回简单的文件列表（方便调试）
+  if (urlPath === '/mv/' || urlPath === '/mv') {
+    const movies = listMovies();
+    const links = movies
+      .map((m) => `<a href="${encodeURI(m.file)}">${m.file}</a>`)
+      .join('<br>');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(`<!DOCTYPE html><meta charset="utf-8"><title>mv</title>${links}`);
+    return;
+  }
+
+  sendFile(res, filePath);
+});
+
+function openBrowser(url) {
+  let command;
+  if (process.platform === 'win32') {
+    command = `start "" "${url}"`;
+  } else if (process.platform === 'darwin') {
+    command = `open "${url}"`;
+  } else {
+    command = `xdg-open "${url}"`;
+  }
+  exec(command, (err) => {
+    if (err) console.warn('[server] 自动打开浏览器失败，请手动访问:', url);
+  });
+}
+
+server.listen(PORT, () => {
+  const url = `http://localhost:${PORT}/`;
+  console.log(`MovieEngine 已启动: ${url}`);
+  console.log(`自动扫描目录: ${path.join(ROOT, 'mv')}`);
+  console.log(`当前 movie 数量: ${listMovies().length}`);
+  if (process.argv.includes('--open')) {
+    openBrowser(url);
+  }
+});
