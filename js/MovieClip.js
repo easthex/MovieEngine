@@ -11,16 +11,21 @@ import {
   readXmlInt,
   readXmlBool,
   formatFloat,
-} from './MovieNode.js?v=20261224032019';
-import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
-import { MovieActionSound } from './MovieActionSound.js?v=20261224032019';
-import { MovieActionMusic } from './MovieActionMusic.js?v=20261224032019';
-import { MovieActionImage } from './MovieActionImage.js?v=20261224032019';
+} from './MovieNode.js?v=20261224104515';
+import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
+import { MovieActionSound } from './MovieActionSound.js?v=20261224104515';
+import { MovieActionMusic } from './MovieActionMusic.js?v=20261224104515';
+import { MovieActionImage } from './MovieActionImage.js?v=20261224104515';
+import { MovieActionChoice } from './MovieActionChoice.js?v=20261224104515';
+import { MovieActionMove } from './MovieActionMove.js?v=20261224104515';
+import { MovieActionRemove } from './MovieActionRemove.js?v=20261224104515';
+import { MovieActionSprite } from './MovieActionSprite.js?v=20261224104515';
 
 export class MovieClip extends MovieItem {
   constructor() {
     super();
     this.movie = null;
+    this.id = '';
     this.sceneId = '';
     this.continuous = false;
     this.index = 0;
@@ -31,6 +36,7 @@ export class MovieClip extends MovieItem {
     const clip = new MovieClip();
     clip.movie = movie;
     clip.delay = readXmlFloat(xmlNode, 'delay', 0);
+    clip.id = readXmlString(xmlNode, 'id', '');
     clip.sceneId = readXmlString(xmlNode, 'scene', '');
     clip.index = readXmlInt(xmlNode, 'index', 0);
     clip.continuous = readXmlBool(xmlNode, 'continuous', false);
@@ -50,6 +56,14 @@ export class MovieClip extends MovieItem {
         return new MovieActionMusic(xmlNode);
       case 'image':
         return new MovieActionImage(xmlNode);
+      case 'choice':
+        return new MovieActionChoice(xmlNode);
+      case 'move':
+        return new MovieActionMove(xmlNode);
+      case 'remove':
+        return new MovieActionRemove(xmlNode);
+      case 'sprite':
+        return new MovieActionSprite(xmlNode);
       default:
         console.warn(`[MovieClip] 未支持的 action 节点: <${nodeName}>`);
         return null;
@@ -58,6 +72,11 @@ export class MovieClip extends MovieItem {
 
   nodeType() {
     return 'clip';
+  }
+
+  setId(id) {
+    this.id = id;
+    return this;
   }
 
   setScene(sceneId) {
@@ -83,6 +102,7 @@ export class MovieClip extends MovieItem {
   clone() {
     const clip = new MovieClip();
     clip.delay = this.delay;
+    clip.id = this.id;
     clip.continuous = this.continuous;
     clip.sceneId = this.sceneId;
     clip.index = this.index;
@@ -90,6 +110,11 @@ export class MovieClip extends MovieItem {
       clip.appendAction(action.clone());
     }
     return clip;
+  }
+
+  reset() {
+    super.reset();
+    for (const action of this.actions) action.reset();
   }
 
   appendAction(action, delay = 0) {
@@ -138,6 +163,7 @@ export class MovieClip extends MovieItem {
 
   toString() {
     let text = 'clip';
+    if (this.id) text += ` id="${this.id}"`;
     if (this.delay) text += ` delay="${formatFloat(this.delay)}"`;
     if (this.continuous) text += ' continuous="true"';
     if (this.sceneId) text += ` scene="${this.sceneId}"`;
@@ -146,6 +172,7 @@ export class MovieClip extends MovieItem {
 
   toXml() {
     let text = ' <clip';
+    if (this.id) text += ` id="${this.id}"`;
     if (this.delay) text += ` delay="${formatFloat(this.delay)}"`;
     if (this.continuous) text += ' continuous="true"';
     if (this.sceneId) text += ` scene="${this.sceneId}"`;

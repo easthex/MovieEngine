@@ -74,6 +74,11 @@ export class MovieNode {
     this.completed = true;
   }
 
+  reset() {
+    this.started = false;
+    this.completed = false;
+  }
+
   nodeType() {
     return 'node';
   }
@@ -91,6 +96,11 @@ export class MovieItem extends MovieNode {
   constructor() {
     super();
     this.delay = 0;
+    this.sumElapse = 0;
+  }
+
+  reset() {
+    super.reset();
     this.sumElapse = 0;
   }
 }

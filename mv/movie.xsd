@@ -29,8 +29,23 @@
         </xs:documentation>
       </xs:annotation>
     </xs:attribute>
+    <xs:attribute name="id" type="xs:string">
+      <xs:annotation>
+        <xs:documentation>
+          string id：clip标识，供choice的option跳转使用。
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
   </xs:attributeGroup>
-  <xs:attributeGroup name="attribute_action">
+  <xs:attributeGroup name="attribute_action">    
+    <xs:attribute name="id" type="xs:string">
+      <xs:annotation>
+        <xs:documentation>
+          string id：action标识。
+          image的id同时作为场景元素id，供move/remove操作。
+        </xs:documentation>
+      </xs:annotation>
+    </xs:attribute>
     <xs:attribute name="delay">
       <xs:annotation>
         <xs:documentation>
@@ -133,6 +148,217 @@
                     <xs:restriction base="xs:boolean">
                     </xs:restriction>
                   </xs:simpleType>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="move" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  移动指定id的场景元素。
+                  属性：id、target、x、y、duration、delay。
+                  target缺省时使用id作为目标元素id。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="target" type="xs:string">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string target：目标元素id，缺省使用action的id。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="x" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float x：目标横坐标，缺省保持当前横坐标。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="y" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float y：目标纵坐标，缺省保持当前纵坐标。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="duration">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float duration：移动时长（秒），缺省或为0时立即移动。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="remove" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  删除指定id的场景元素。
+                  属性：id、target、delay。
+                  target缺省时使用id作为目标元素id。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="target" type="xs:string">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string target：目标元素id，缺省使用action的id。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="sprite" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  播放序列帧精灵动画。
+                  属性：src、x、y、animation、facing、scale、loop、duration、delay、id。
+                  src 指向序列帧 XML（如 assets/sprite_wuchang.xml）；
+                  x/y 为锚点（脚底中心）在舞台上的逻辑坐标；
+                  facing=left 时水平翻转（默认 right）；
+                  duration 大于0时，播放指定秒数后移除并完成；
+                  duration 缺省或为0时，循环动画持续播放（action 立即完成），
+                  非循环动画播放一遍后停在最后一帧并完成。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="src" use="required">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string src：序列帧描述 XML 路径。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="x" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float x：锚点横坐标（逻辑像素），默认为0。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="y" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float y：锚点纵坐标（逻辑像素），默认为0。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="animation" type="xs:string">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string animation：动画名（wait/walk/run/attack/hurt/weak/dead/cast），缺省使用 XML 的 defaultAnimation。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="facing" default="right">
+                  <xs:annotation>
+                    <xs:documentation>
+                      right/left：朝向，left 时水平翻转，默认为 right。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                      <xs:enumeration value="right" />
+                      <xs:enumeration value="left" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="scale" type="xs:float">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float scale：缩放倍数，默认为1。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="loop">
+                  <xs:annotation>
+                    <xs:documentation>
+                      bool loop：是否循环，缺省使用序列帧 XML 中 animation 的 loop 设置。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:boolean">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="duration">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float duration：播放时长（秒）。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
+            <xs:element name="choice" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  弹出选项让用户选择。
+                  属性：text、delay。
+                  子节点：option。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="option" minOccurs="1" maxOccurs="unbounded">
+                    <xs:annotation>
+                      <xs:documentation>
+                        一个选项。
+                        属性：text、movie、clip。
+                        movie和clip同时存在时优先执行movie。
+                        movie：中断当前movie，直接执行新的movie。
+                        clip：自动结束当前clip，跳转到当前movie下指定id的clip。
+                      </xs:documentation>
+                    </xs:annotation>
+                    <xs:complexType>
+                      <xs:attribute name="text" type="xs:string" use="required">
+                        <xs:annotation>
+                          <xs:documentation>
+                            string text：选项显示文本。
+                          </xs:documentation>
+                        </xs:annotation>
+                      </xs:attribute>
+                      <xs:attribute name="movie" type="xs:string">
+                        <xs:annotation>
+                          <xs:documentation>
+                            string movie：跳转目标movie编号。
+                          </xs:documentation>
+                        </xs:annotation>
+                      </xs:attribute>
+                      <xs:attribute name="clip" type="xs:string">
+                        <xs:annotation>
+                          <xs:documentation>
+                            string clip：跳转目标clip的id。
+                          </xs:documentation>
+                        </xs:annotation>
+                      </xs:attribute>
+                    </xs:complexType>
+                  </xs:element>
+                </xs:sequence>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="text" type="xs:string">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string text：选择提示文本。
+                    </xs:documentation>
+                  </xs:annotation>
                 </xs:attribute>
               </xs:complexType>
             </xs:element>

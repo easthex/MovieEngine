@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<sprite name="wuchang" texture="sprite_wuchang.png" width="2560" height="1536" frameWidth="320" frameHeight="256" anchorX="160" anchorY="240" defaultAnimation="wait" flipX="true">
+  <!-- 帧坐标 x/y 为贴图像素；锚点 anchorX/anchorY 为单帧内脚底中心像素坐标；hitFrame 为动作内 0 起始的帧序号；默认面朝右，面朝左由程序水平翻转。 -->
+  <animation name="wait" fps="6" loop="true" frameCount="4">
+    <frame name="wait_0" x="0" y="0" width="320" height="256"/>
+    <frame name="wait_1" x="320" y="0" width="320" height="256"/>
+    <frame name="wait_2" x="640" y="0" width="320" height="256"/>
+    <frame name="wait_3" x="960" y="0" width="320" height="256"/>
+  </animation>
+  <animation name="walk" fps="10" loop="true" frameCount="6">
+    <frame name="walk_0" x="1280" y="0" width="320" height="256"/>
+    <frame name="walk_1" x="1600" y="0" width="320" height="256"/>
+    <frame name="walk_2" x="1920" y="0" width="320" height="256"/>
+    <frame name="walk_3" x="2240" y="0" width="320" height="256"/>
+    <frame name="walk_4" x="0" y="256" width="320" height="256"/>
+    <frame name="walk_5" x="320" y="256" width="320" height="256"/>
+  </animation>
+  <animation name="run" fps="15" loop="true" frameCount="6">
+    <frame name="run_0" x="640" y="256" width="320" height="256"/>
+    <frame name="run_1" x="960" y="256" width="320" height="256"/>
+    <frame name="run_2" x="1280" y="256" width="320" height="256"/>
+    <frame name="run_3" x="1600" y="256" width="320" height="256"/>
+    <frame name="run_4" x="1920" y="256" width="320" height="256"/>
+    <frame name="run_5" x="2240" y="256" width="320" height="256"/>
+  </animation>
+  <animation name="attack" fps="14" loop="false" hitFrame="3" frameCount="8">
+    <frame name="attack_0" x="0" y="512" width="320" height="256"/>
+    <frame name="attack_1" x="320" y="512" width="320" height="256"/>
+    <frame name="attack_2" x="640" y="512" width="320" height="256"/>
+    <frame name="attack_3" x="960" y="512" width="320" height="256"/>
+    <frame name="attack_4" x="1280" y="512" width="320" height="256"/>
+    <frame name="attack_5" x="1600" y="512" width="320" height="256"/>
+    <frame name="attack_6" x="1920" y="512" width="320" height="256"/>
+    <frame name="attack_7" x="2240" y="512" width="320" height="256"/>
+  </animation>
+  <animation name="hurt" fps="12" loop="false" frameCount="3">
+    <frame name="hurt_0" x="0" y="768" width="320" height="256"/>
+    <frame name="hurt_1" x="320" y="768" width="320" height="256"/>
+    <frame name="hurt_2" x="640" y="768" width="320" height="256"/>
+  </animation>
+  <animation name="weak" fps="5" loop="true" frameCount="4">
+    <frame name="weak_0" x="960" y="768" width="320" height="256"/>
+    <frame name="weak_1" x="1280" y="768" width="320" height="256"/>
+    <frame name="weak_2" x="1600" y="768" width="320" height="256"/>
+    <frame name="weak_3" x="1920" y="768" width="320" height="256"/>
+  </animation>
+  <animation name="dead" fps="10" loop="false" frameCount="8">
+    <frame name="dead_0" x="2240" y="768" width="320" height="256"/>
+    <frame name="dead_1" x="0" y="1024" width="320" height="256"/>
+    <frame name="dead_2" x="320" y="1024" width="320" height="256"/>
+    <frame name="dead_3" x="640" y="1024" width="320" height="256"/>
+    <frame name="dead_4" x="960" y="1024" width="320" height="256"/>
+    <frame name="dead_5" x="1280" y="1024" width="320" height="256"/>
+    <frame name="dead_6" x="1600" y="1024" width="320" height="256"/>
+    <frame name="dead_7" x="1920" y="1024" width="320" height="256"/>
+  </animation>
+  <animation name="cast" fps="12" loop="false" hitFrame="2" frameCount="6">
+    <frame name="cast_0" x="2240" y="1024" width="320" height="256"/>
+    <frame name="cast_1" x="0" y="1280" width="320" height="256"/>
+    <frame name="cast_2" x="320" y="1280" width="320" height="256"/>
+    <frame name="cast_3" x="640" y="1280" width="320" height="256"/>
+    <frame name="cast_4" x="960" y="1280" width="320" height="256"/>
+    <frame name="cast_5" x="1280" y="1280" width="320" height="256"/>
+  </animation>
+</sprite>

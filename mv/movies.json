@@ -1,5 +1,8 @@
 [
   { "id": 1, "file": "mv/1.xml", "name": "基础播放：音乐 + 图片 + 音效" },
   { "id": 2, "file": "mv/2.xml", "name": "循环播放 + 延迟" },
-  { "id": 3, "file": "mv/3.xml", "name": "模板继承" }
+  { "id": 3, "file": "mv/3.xml", "name": "模板继承" },
+  { "id": 4, "file": "mv/4.xml", "name": "选择跳转：movie / clip" },
+  { "id": 5, "file": "mv/5.xml", "name": "移动与删除：元素保留 + Move/Remove" },
+  { "id": 6, "file": "mv/6.xml", "name": "序列帧精灵：Sprite 动作" }
 ]

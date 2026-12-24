@@ -1,7 +1,8 @@
 // MoviePreloader.js
 // 收集 movie 中使用的资源，并在播放前预加载（图片 / 音频），提供进度回调。
 
-import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
+import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
+import { parseSpriteXml } from './SpriteDef.js?v=20261224104515';
 
 // 已预加载完成的资源 key: `${type}:${src}`
 const preloadedKeys = new Set();
@@ -54,9 +55,25 @@ export function collectResourcesFromMovie(movie) {
     for (const action of clip.actions) {
       if (!action) continue;
       if (typeof action.src === 'string' && action.src) {
-        const type = action.nodeType() === 'image' ? 'image' : 'audio';
+        const nodeType = action.nodeType();
+        const type = nodeType === 'image' ? 'image' : nodeType === 'sprite' ? 'sprite' : 'audio';
         add(action.src, type);
       }
+    }
+  }
+  return result;
+}
+
+// 合并多个 movie（含 choice 跳转目标）的资源并去重
+export function collectResourcesFromMovies(movies) {
+  const result = [];
+  const seen = new Set();
+  for (const movie of movies || []) {
+    for (const resource of collectResourcesFromMovie(movie)) {
+      const key = `${resource.type}:${resource.src}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(resource);
     }
   }
   return result;
@@ -124,8 +141,27 @@ function preloadAudio(src) {
   });
 }
 
+async function preloadSprite(src, onFraction) {
+  const response = await fetch(movieRuntime.resolve(src), { cache: 'no-store' });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+  const text = await response.text();
+  onFraction(0.4);
+  const def = parseSpriteXml(text, src);
+  movieRuntime.setSpriteDef(src, def);
+  await movieRuntime.preloadImage(def.textureSrc);
+  onFraction(1);
+}
+
 async function preloadOne(resource, onFraction) {
   const src = resource.src;
+  if (resource.type === 'sprite') {
+    await preloadSprite(src, (fraction) => onFraction(Math.min(1, fraction)));
+    preloadedKeys.add(`sprite:${src}`);
+    onFraction(1);
+    return;
+  }
   try {
     const blob = await fetchResourceWithProgress(
       movieRuntime.resolve(src),

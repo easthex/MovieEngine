@@ -1,7 +1,7 @@
 // MovieAction.js
 // 对应 C++ MovieAction.h / MovieAction.cpp 中的 CMovieAction。
 
-import { MovieItem, readXmlFloat, readXmlString, formatFloat } from './MovieNode.js?v=20261224032019';
+import { MovieItem, readXmlFloat, readXmlString, formatFloat } from './MovieNode.js?v=20261224104515';
 
 export const MatchHost = {
   None: 0,
@@ -12,12 +12,14 @@ export const MatchHost = {
 export class MovieAction extends MovieItem {
   constructor(xmlNode = null) {
     super();
+    this.id = '';
     this.matchHost = MatchHost.None;
     this.matchVar = '';
     this.clip = null;
     this.stopped = false;
 
     if (xmlNode) {
+      this.id = readXmlString(xmlNode, 'id', '');
       this.delay = readXmlFloat(xmlNode, 'delay', 0);
       const matchHostName = readXmlString(xmlNode, 'match-host', '');
       if (matchHostName === 'Source') this.matchHost = MatchHost.Source;
@@ -36,9 +38,15 @@ export class MovieAction extends MovieItem {
     return this;
   }
 
+  reset() {
+    super.reset();
+    this.stopped = false;
+  }
+
   clone() {
     const action = this.onClone();
     if (action) {
+      action.id = this.id;
       action.delay = this.delay;
       action.matchHost = this.matchHost;
       action.matchVar = this.matchVar;
@@ -105,6 +113,7 @@ export class MovieAction extends MovieItem {
   }
 
   appendDelayText(text) {
+    if (this.id) text += ` id="${this.id}"`;
     if (this.delay) text += ` delay="${formatFloat(this.delay)}"`;
     return text;
   }

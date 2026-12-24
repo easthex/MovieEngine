@@ -66,15 +66,26 @@ python -m http.server 8080
 - `js/MovieActionSound.js`：音效 action
 - `js/MovieActionMusic.js`：音乐 action
 - `js/MovieActionImage.js`：图片 action
+- `js/MovieActionSprite.js`：序列帧精灵 action（动画 / 朝向翻转 / 命中帧）
+- `js/SpriteDef.js`：解析序列帧描述 XML（`<sprite>` / `<animation>` / `<frame>`）
+- `js/MovieActionChoice.js`：选择跳转 action（option 可指定 movie 或 clip，movie 优先）
+- `js/MovieActionMove.js`：移动指定 id 的场景元素（支持 duration 动画）
+- `js/MovieActionRemove.js`：删除指定 id 的场景元素
+- `js/MovieLoader.js`：加载 movie XML、模板和 choice 跳转目标 movie，维护缓存
 - `js/MoviePlayer.js`：对应 `CEntityMovie`，管理当前 / 等待 / 并发 movie
-- `js/MovieRuntime.js`：音频、场景、Canvas 图片绘制等运行时能力（舞台逻辑分辨率 960×540）
-- `js/MoviePreloader.js`：收集并预加载 XML 中引用的图片 / 音频资源，提供进度回调
+- `js/MovieRuntime.js`：音频、场景、Canvas 图片 / 精灵绘制等运行时能力（舞台逻辑分辨率 960×540）
+- `js/MoviePreloader.js`：收集并预加载 XML 中引用的图片 / 精灵 / 音频资源，提供进度回调
 - `js/edit.js`：编辑页交互入口
 - `js/play.js`：全屏播放页入口
 - `mv/movie.xsd`：movie XML schema，根节点为 `<movie>`
 - `mv/1.xml`、`mv/2.xml`、`mv/3.xml`：示例 movie（每个文件一个 movie）
+- `mv/4.xml`：选择跳转示例
+- `mv/5.xml`：移动与删除示例
+- `mv/6.xml`：序列帧精灵示例
 - `mv/movies.json`：页面 movie 列表
 - `assets/`：示例图片和音频
+- `assets/sprite_wuchang.png`、`assets/sprite_wuchang.xml`：Q 版角色「无常」序列帧贴图与描述
+- `scripts/gen-sprite-wuchang.js`：生成上述序列帧贴图 / 描述的脚本（程序化矢量绘制 + 无头浏览器栅格化）
 
 ## movie XML 示例
 
@@ -97,3 +108,45 @@ python -m http.server 8080
 ```
 
 `image` 的 `duration > 0` 时显示指定秒数后移除；缺省或为 0 时图片保持显示，直到 movie 结束或停止时统一清除。图片通过 Canvas 2D 绘制，XML 中的 `x`、`y`、`width`、`height` 使用 960×540 逻辑坐标，舞台会随页面宽度等比缩放。
+
+## 序列帧精灵
+
+`<sprite>` 播放序列帧动画，`src` 指向序列帧描述 XML，`x`/`y` 为锚点（脚底中心）在舞台上的逻辑坐标：
+
+```xml
+<clip>
+  <sprite id="hero" src="assets/sprite_wuchang.xml" x="420" y="440" animation="attack"/>
+  <sprite id="hero2" src="assets/sprite_wuchang.xml" x="600" y="440" animation="run" facing="left" scale="0.8"/>
+  <move target="hero2" x="300" duration="1"/>
+</clip>
+```
+
+属性：
+
+- `src`：序列帧描述 XML（必填）
+- `x`、`y`：锚点（脚底中心）坐标，缺省 0
+- `animation`：动画名，缺省使用 XML 的 `defaultAnimation`
+- `facing`：`right`（默认）或 `left`，`left` 时水平翻转
+- `scale`：缩放倍数，缺省 1
+- `loop`：覆盖动画 XML 里的 `loop` 设置
+- `duration`：播放时长（秒）；`> 0` 时到期移除并完成；缺省或 0 时，循环动画持续播放（action 立即完成，元素保留），非循环动画播放一遍后停在最后一帧并完成
+- `delay`、`id`：同其他 action；`id` 可用于 `move` / `remove`
+
+`assets/sprite_wuchang.xml` 的结构：
+
+```xml
+<sprite name="wuchang" texture="sprite_wuchang.png" width="2560" height="1536"
+        frameWidth="320" frameHeight="256" anchorX="160" anchorY="240"
+        defaultAnimation="wait" flipX="true">
+  <animation name="attack" fps="14" loop="false" hitFrame="3" frameCount="8">
+    <frame name="attack_0" x="0" y="512" width="320" height="256"/>
+    ...
+  </animation>
+</sprite>
+```
+
+- `texture` 相对描述 XML 所在目录解析；`anchorX`/`anchorY` 是单帧内锚点像素坐标
+- `hitFrame` 为动作内 0 起始的帧序号；播放到该帧时触发 `movieRuntime.onSpriteHit(detail)` 回调，并在 canvas 上派发 `sprite-hit` 事件（`detail = { id, src, animation, frameIndex, record }`）
+- 角色只有一个朝向（默认面朝右），面朝左由 `facing="left"` 水平翻转
+- 动作与帧数：`wait`(4) `walk`(6) `run`(6) `attack`(8, hitFrame=3) `hurt`(3) `weak`(4) `dead`(8, 末帧倒地定格) `cast`(6, hitFrame=2)，共 45 帧，8 列 × 6 行，单帧 320×256
+- 重新生成贴图 / 描述：`node scripts/gen-sprite-wuchang.js`（需要本机安装 Edge 或 Chrome）

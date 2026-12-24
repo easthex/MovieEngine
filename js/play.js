@@ -1,22 +1,20 @@
 // play.js
 // 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/1.xml），
-// 预加载 movie 使用的全部资源并显示进度条，加载完成后播放。
+// 预加载当前 movie 及其跳转目标 movie 的全部资源并显示进度条，加载完成后播放。
 
-import { MovieInfo } from './MovieInfo.js?v=20261224032019';
-import { MoviePlayer } from './MoviePlayer.js?v=20261224032019';
-import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
-import { readXmlInt } from './MovieNode.js?v=20261224032019';
-import { collectResourcesFromMovie, preloadResources, waitForStylesheets } from './MoviePreloader.js?v=20261224032019';
-
-// 发布构建时由 scripts/build.js 替换为时间戳；本地直接运行时保持占位符
-const BUILD_VERSION = '20261224032019';
-const HAS_BUILD_VERSION = !BUILD_VERSION.startsWith('__');
-
-function withVersion(url) {
-  if (!HAS_BUILD_VERSION) return url;
-  const sep = url.includes('?') ? '&' : '?';
-  return `${url}${sep}v=${encodeURIComponent(BUILD_VERSION)}`;
-}
+import { MoviePlayer } from './MoviePlayer.js?v=20261224104515';
+import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
+import {
+  createLoadContext,
+  loadMovieByRef,
+  loadMovieDependencies,
+  getCachedMovie,
+} from './MovieLoader.js?v=20261224104515';
+import {
+  collectResourcesFromMovies,
+  preloadResources,
+  waitForStylesheets,
+} from './MoviePreloader.js?v=20261224104515';
 
 const els = {
   stageCanvas: document.getElementById('stage-canvas'),
@@ -34,6 +32,9 @@ movieRuntime.setCanvas(els.stageCanvas);
 movieRuntime.addScene('main');
 
 const player = new MoviePlayer(movieRuntime);
+const loadCtx = createLoadContext();
+player.setMovieResolver((ref) => getCachedMovie(loadCtx, ref));
+
 let currentMovie = null;
 let audioBlocked = false;
 
@@ -72,42 +73,6 @@ function getMovieParam() {
   return mv;
 }
 
-async function fetchText(url) {
-  const response = await fetch(withVersion(url), { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error(`加载 ${url} 失败: HTTP ${response.status}`);
-  }
-  return response.text();
-}
-
-async function loadMovieWithTemplates(fileBaseName, templates, stack = new Set()) {
-  const url = `mv/${encodeURIComponent(fileBaseName)}.xml`;
-  const xmlText = await fetchText(url);
-
-  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-  const parseError = doc.getElementsByTagName('parsererror')[0];
-  if (parseError) throw new Error(`XML 解析失败: ${parseError.textContent}`);
-  const root = doc.documentElement;
-  const templateId = root ? readXmlInt(root, 'template', 0) : 0;
-
-  if (templateId > 0 && !templates.has(templateId)) {
-    if (stack.has(templateId)) {
-      throw new Error(`模板循环引用: ${templateId}`);
-    }
-    stack.add(templateId);
-    try {
-      await loadMovieWithTemplates(String(templateId), templates, stack);
-    } catch (err) {
-      console.warn('[play] 加载模板 movie 失败:', err);
-    }
-    stack.delete(templateId);
-  }
-
-  const movie = MovieInfo.parse(xmlText, { templates });
-  templates.set(movie.id, movie);
-  return movie;
-}
-
 function startPlayback() {
   if (!currentMovie) return;
   hideStartOverlay();
@@ -136,9 +101,10 @@ async function main() {
     }
 
     els.loadingTitle.textContent = `正在加载 movie ${mv} ...`;
-    const templates = new Map();
-    const movie = await loadMovieWithTemplates(mv, templates);
-    const resources = collectResourcesFromMovie(movie);
+    const movie = await loadMovieByRef(mv, loadCtx);
+    // 递归加载 choice option 指向的 movie，确保跳转目标资源也提前预加载
+    const allMovies = await loadMovieDependencies(movie, loadCtx);
+    const resources = collectResourcesFromMovies(allMovies);
 
     els.loadingTitle.textContent = `正在加载资源 (${resources.length}) ...`;
     setProgress(0, `0% (0/${resources.length})`);
@@ -188,7 +154,7 @@ els.fullscreenBtn.addEventListener('click', () => {
 });
 
 document.addEventListener('fullscreenchange', () => {
-  els.fullscreenBtn.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+  els.fullscreenBtn.textContent = document.fullscreenElement ? '退出全屏' : '进入全屏';
 });
 
 main();

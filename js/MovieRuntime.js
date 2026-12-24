@@ -2,6 +2,8 @@
 // 对应 C++ 中 KERNEL 提供的音频、场景、图片显示等运行时能力。
 // 图片使用 Canvas 2D 渲染，舞台逻辑分辨率为 960x540。
 
+import { parseSpriteXml } from './SpriteDef.js?v=20261224104515';
+
 class MovieRuntime {
   constructor() {
     this.scenes = new Set();
@@ -13,12 +15,16 @@ class MovieRuntime {
     this.ctx = null;
     this.logicalWidth = 960;
     this.logicalHeight = 540;
-    this.images = new Set();        // 当前显示的图片记录（按插入顺序绘制）
+    this.images = new Set();        // 当前显示的图片/精灵记录（按插入顺序绘制）
     this.imageCache = new Map();    // src -> HTMLImageElement
     this.preloadedUrls = new Map(); // 原始 src -> blob URL（预加载后使用）
+    this.spriteDefs = new Map();    // resolved src -> SpriteDef
+    this.spriteDefLoading = new Map();
+    this.onSpriteHit = null;        // 精灵命中帧回调 (detail) => void
     this.renderPending = false;
     this._onResize = this.resize.bind(this);
     this.onAudioBlocked = null;     // 浏览器自动播放策略拦截声音时的回调
+    this.jumpHandler = null;        // MovieActionChoice 跳转处理回调
 
     this.basePath = '';
     this.resolvePath = null;
@@ -82,10 +88,30 @@ class MovieRuntime {
     for (const record of this.images) {
       const img = record.image;
       if (!img || !img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) continue;
+      if (record.kind === 'sprite') {
+        this.drawSpriteRecord(ctx, record, img);
+        continue;
+      }
       const w = record.width > 0 ? record.width : img.naturalWidth;
       const h = record.height > 0 ? record.height : img.naturalHeight;
       ctx.drawImage(img, record.x, record.y, w, h);
     }
+  }
+
+  drawSpriteRecord(ctx, record, img) {
+    const def = record.def;
+    const frame = record.frames[record.frameIndex];
+    if (!def || !frame) return;
+    const scale = record.scale > 0 ? record.scale : 1;
+    ctx.save();
+    ctx.translate(record.x, record.y);
+    if (record.flipX) ctx.scale(-1, 1);
+    ctx.drawImage(
+      img,
+      frame.x, frame.y, frame.width, frame.height,
+      -def.anchorX * scale, -def.anchorY * scale, frame.width * scale, frame.height * scale,
+    );
+    ctx.restore();
   }
 
   loadImage(src) {
@@ -148,6 +174,52 @@ class MovieRuntime {
     const base = this.basePath;
     if (!base) return src;
     return base.replace(/\/+$/, '') + '/' + src.replace(/^\/+/, '');
+  }
+
+  // ---- 跳转 / 选择 ----
+  setJumpHandler(handler) {
+    this.jumpHandler = typeof handler === 'function' ? handler : null;
+  }
+
+  requestJump(payload) {
+    if (!this.jumpHandler) return false;
+    return this.jumpHandler(payload) !== false;
+  }
+
+  showChoice(text, options, onSelect) {
+    const overlay = document.createElement('div');
+    overlay.className = 'choice-overlay';
+    const panel = document.createElement('div');
+    panel.className = 'choice-panel';
+    if (text) {
+      const title = document.createElement('div');
+      title.className = 'choice-title';
+      title.textContent = text;
+      panel.appendChild(title);
+    }
+    const list = document.createElement('div');
+    list.className = 'choice-options';
+    (options || []).forEach((option, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'choice-option';
+      button.textContent = option.text || `选项 ${index + 1}`;
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (typeof onSelect === 'function') onSelect(option, index);
+      });
+      list.appendChild(button);
+    });
+    panel.appendChild(list);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  hideChoice(handle) {
+    if (handle && handle.parentNode) {
+      handle.parentNode.removeChild(handle);
+    }
   }
 
   // ---- 场景 ----
@@ -216,10 +288,165 @@ class MovieRuntime {
     this.sounds.clear();
   }
 
+  // ---- 序列帧精灵 ----
+  getSpriteDef(src) {
+    if (!src) return null;
+    return this.spriteDefs.get(this.resolve(src)) || null;
+  }
+
+  setSpriteDef(src, def) {
+    if (!src || !def) return;
+    this.spriteDefs.set(this.resolve(src), def);
+  }
+
+  loadSpriteDef(src) {
+    const cached = this.getSpriteDef(src);
+    if (cached) return Promise.resolve(cached);
+    const key = this.resolve(src);
+    if (this.spriteDefLoading.has(key)) return this.spriteDefLoading.get(key);
+    const task = fetch(key, { cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.text();
+      })
+      .then((text) => {
+        const def = parseSpriteXml(text, src);
+        this.spriteDefs.set(key, def);
+        this.spriteDefLoading.delete(key);
+        this.loadImage(def.textureSrc);
+        return def;
+      })
+      .catch((err) => {
+        this.spriteDefLoading.delete(key);
+        throw err;
+      });
+    this.spriteDefLoading.set(key, task);
+    return task;
+  }
+
+  // 创建一个精灵记录。x/y 为锚点（脚底中心）在舞台上的逻辑坐标。
+  showSprite(options = {}, owner = null) {
+    const def = options.def || this.getSpriteDef(options.src);
+    if (!def) return null;
+    const record = {
+      kind: 'sprite',
+      id: options.id || '',
+      src: options.src || def.src,
+      def,
+      image: this.loadImage(def.textureSrc),
+      x: options.x || 0,
+      y: options.y || 0,
+      scale: options.scale > 0 ? options.scale : 1,
+      flipX: !!options.flipX,
+      animation: '',
+      frames: [],
+      fps: 12,
+      loop: false,
+      frameIndex: 0,
+      frameTime: 0,
+      hitFrame: -1,
+      hitFired: false,
+      finished: false,
+      owner,
+    };
+    this.images.add(record);
+    this.setSpriteAnimation(record, options.animation || def.defaultAnimation, options);
+    this.scheduleRender();
+    return record;
+  }
+
+  setSpriteAnimation(record, name, options = {}) {
+    if (!record || !record.def) return false;
+    const anim = record.def.getAnimation(name);
+    if (!anim) {
+      console.warn(`[MovieRuntime] 找不到动画: ${name}`);
+      return false;
+    }
+    record.animation = anim.name;
+    record.frames = anim.frames;
+    record.fps = anim.fps;
+    record.loop = typeof options.loop === 'boolean' ? options.loop : anim.loop;
+    record.hitFrame = Number.isInteger(anim.hitFrame) ? anim.hitFrame : -1;
+    record.frameIndex = 0;
+    record.frameTime = 0;
+    record.hitFired = false;
+    record.finished = false;
+    this.scheduleRender();
+    return true;
+  }
+
+  // 由 MoviePlayer 每帧调用，推进所有精灵动画（与 action 是否已完成无关）
+  updateSprites(elapse) {
+    if (!(elapse > 0) || this.images.size === 0) return;
+    let changed = false;
+    for (const record of [...this.images]) {
+      if (record.kind !== 'sprite') continue;
+      if (this.advanceSprite(record, elapse)) changed = true;
+    }
+    if (changed) this.scheduleRender();
+  }
+
+  advanceSprite(record, elapse) {
+    const frames = record.frames;
+    if (!frames || frames.length === 0 || record.finished) return false;
+    const frameDuration = record.fps > 0 ? 1 / record.fps : 0;
+    if (!(frameDuration > 0)) return false;
+    let changed = false;
+    record.frameTime += elapse;
+    while (record.frameTime >= frameDuration) {
+      record.frameTime -= frameDuration;
+      if (record.frameIndex + 1 < frames.length) {
+        record.frameIndex++;
+        changed = true;
+      } else if (record.loop) {
+        record.frameIndex = 0;
+        record.hitFired = false;
+        changed = true;
+      } else {
+        record.frameTime = 0;
+        record.finished = true;
+        break;
+      }
+      this.checkSpriteHit(record);
+    }
+    if (record.frameIndex === 0 && record.hitFrame === 0) this.checkSpriteHit(record);
+    return changed;
+  }
+
+  checkSpriteHit(record) {
+    if (record.hitFired) return;
+    if (record.hitFrame < 0 || record.frameIndex < record.hitFrame) return;
+    record.hitFired = true;
+    const detail = {
+      id: record.id,
+      src: record.src,
+      animation: record.animation,
+      frameIndex: record.frameIndex,
+      record,
+    };
+    if (typeof this.onSpriteHit === 'function') {
+      try {
+        this.onSpriteHit(detail);
+      } catch (err) {
+        console.warn('[MovieRuntime] onSpriteHit 回调出错:', err);
+      }
+    }
+    if (this.canvas && typeof CustomEvent === 'function') {
+      this.canvas.dispatchEvent(new CustomEvent('sprite-hit', { detail, bubbles: true }));
+    }
+  }
+
+  findSpritesById(id) {
+    const key = String(id || '');
+    if (!key) return [];
+    return [...this.images].filter((record) => record.kind === 'sprite' && String(record.id) === key);
+  }
+
   // ---- 图片（Canvas 绘制） ----
   // 返回图片记录对象，供 MovieActionImage 后续移除使用。
   showImage(options, owner = null) {
     const record = {
+      id: options.id || '',
       src: options.src,
       image: this.loadImage(options.src),
       x: options.x || 0,
@@ -231,6 +458,38 @@ class MovieRuntime {
     this.images.add(record);
     this.scheduleRender();
     return record;
+  }
+
+  findImagesById(id) {
+    const key = String(id || '');
+    if (!key) return [];
+    return [...this.images].filter((record) => String(record.id) === key);
+  }
+
+  setImagePosition(record, x, y) {
+    if (!record) return;
+    if (Number.isFinite(x)) record.x = x;
+    if (Number.isFinite(y)) record.y = y;
+    this.scheduleRender();
+  }
+
+  moveImageById(id, x, y) {
+    const records = this.findImagesById(id);
+    for (const record of records) {
+      if (Number.isFinite(x)) record.x = x;
+      if (Number.isFinite(y)) record.y = y;
+    }
+    if (records.length > 0) this.scheduleRender();
+    return records.length;
+  }
+
+  removeImagesById(id) {
+    const records = this.findImagesById(id);
+    for (const record of records) {
+      this.images.delete(record);
+    }
+    if (records.length > 0) this.scheduleRender();
+    return records.length;
   }
 
   hideImage(record) {

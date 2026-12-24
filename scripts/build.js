@@ -49,15 +49,15 @@ function rewriteJs(code) {
   code = code.replace(/__BUILD_VERSION__/g, version);
   code = code.replace(/const BUILD_VERSION = ['"][^'"]*['"];/, `const BUILD_VERSION = '${version}';`);
   // import ... from './xxx.js'
-  code = code.replace(/(\bfrom\s*['"])([^'"]+\.js)(['"])/g, (match, pre, url, post) => {
+  code = code.replace(/(\bfrom\s*['"])([^'"]+\.js)(?:\?[^'"]*)?(['"])/g, (match, pre, url, post) => {
     return `${pre}${withVersionParam(url)}${post}`;
   });
   // import './xxx.js'
-  code = code.replace(/(\bimport\s+['"])([^'"]+\.js)(['"])/g, (match, pre, url, post) => {
+  code = code.replace(/(\bimport\s+['"])([^'"]+\.js)(?:\?[^'"]*)?(['"])/g, (match, pre, url, post) => {
     return `${pre}${withVersionParam(url)}${post}`;
   });
   // import('./xxx.js')
-  code = code.replace(/(\bimport\s*\(\s*['"])([^'"]+\.js)(['"]\s*\))/g, (match, pre, url, post) => {
+  code = code.replace(/(\bimport\s*\(\s*['"])([^'"]+\.js)(?:\?[^'"]*)?(['"]\s*\))/g, (match, pre, url, post) => {
     return `${pre}${withVersionParam(url)}${post}`;
   });
   return code;

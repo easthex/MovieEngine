@@ -1,22 +1,25 @@
 // edit.js
-// 编辑/调试页面入口：加载 movie XML，预加载资源并显示进度条，
-// 资源加载完成后才允许点击播放按钮。
+// 编辑/调试页面入口：加载 movie XML，预加载当前 movie 及其跳转目标 movie 的资源，
+// 显示进度条，资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js?v=20261224032019';
-import { MoviePlayer } from './MoviePlayer.js?v=20261224032019';
-import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
-import { readXmlInt } from './MovieNode.js?v=20261224032019';
-import { collectResourcesFromMovie, preloadResources, waitForStylesheets } from './MoviePreloader.js?v=20261224032019';
-
-// 发布构建时由 scripts/build.js 替换为时间戳；本地直接运行时保持占位符
-const BUILD_VERSION = '20261224032019';
-const HAS_BUILD_VERSION = !BUILD_VERSION.startsWith('__');
-
-function withVersion(url) {
-  if (!HAS_BUILD_VERSION) return url;
-  const sep = url.includes('?') ? '&' : '?';
-  return `${url}${sep}v=${encodeURIComponent(BUILD_VERSION)}`;
-}
+import { MovieInfo } from './MovieInfo.js?v=20261224104515';
+import { MoviePlayer } from './MoviePlayer.js?v=20261224104515';
+import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
+import { readXmlInt } from './MovieNode.js?v=20261224104515';
+import {
+  createLoadContext,
+  loadMovieFromUrl,
+  registerMovieXml,
+  loadMovieDependencies,
+  getCachedMovie,
+  fetchText,
+  withVersion,
+} from './MovieLoader.js?v=20261224104515';
+import {
+  collectResourcesFromMovies,
+  preloadResources,
+  waitForStylesheets,
+} from './MoviePreloader.js?v=20261224104515';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -41,12 +44,27 @@ movieRuntime.addScene('main');
 
 const player = new MoviePlayer(movieRuntime);
 
-// 已解析的 movie 缓存（也用于 template）
-const moviesById = new Map();
-let manifest = [];
+const manifest = [];
+let manifestList = [];
 let preloadSeq = 0;
 let selectedMovie = null;
 let selectedLoaded = false;
+
+const loadCtx = createLoadContext({
+  resolveFile: (ref) => {
+    const key = String(ref);
+    const entry = manifestList.find((item) => {
+      if (String(item.id) === key) return true;
+      if (item.file === `mv/${key}.xml`) return true;
+      const base = item.file.split('/').pop().replace(/\.xml$/i, '');
+      return base === key;
+    });
+    return entry ? entry.file : null;
+  },
+});
+
+// 跳转目标 movie 从已预加载的缓存中获取
+player.setMovieResolver((ref) => getCachedMovie(loadCtx, ref));
 
 function log(message) {
   const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
@@ -65,42 +83,6 @@ function setProgress(percent, text) {
 
 function setPlayEnabled(enabled) {
   els.playBtn.disabled = !enabled;
-}
-
-function peekTemplateId(xmlText) {
-  const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
-  const root = doc.documentElement;
-  if (!root) return 0;
-  return readXmlInt(root, 'template', 0);
-}
-
-async function fetchText(file) {
-  const response = await fetch(withVersion(file));
-  if (!response.ok) {
-    throw new Error(`加载 ${file} 失败: HTTP ${response.status}`);
-  }
-  return response.text();
-}
-
-async function loadMovieFile(file) {
-  const xmlText = await fetchText(file);
-  const templateId = peekTemplateId(xmlText);
-  if (templateId > 0 && !moviesById.has(templateId)) {
-    const templateEntry = manifest.find((entry) => entry.id === templateId);
-    if (templateEntry) {
-      await loadMovieFile(templateEntry.file);
-    }
-  }
-  const movie = MovieInfo.parse(xmlText, { templates: moviesById });
-  moviesById.set(movie.id, movie);
-  return movie;
-}
-
-async function ensureMovie(entry) {
-  if (!moviesById.has(entry.id)) {
-    await loadMovieFile(entry.file);
-  }
-  return moviesById.get(entry.id);
 }
 
 function parseMovieMeta(xmlText, fileName) {
@@ -127,9 +109,7 @@ async function fetchManifestFromApi() {
 
 // 2) 没有 api 时，尝试解析静态服务器的目录列表（例如 python -m http.server）
 async function fetchManifestFromDirectory() {
-  const response = await fetch('mv/', { cache: 'no-store' });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const html = await response.text();
+  const html = await fetchText('mv/');
   const files = new Set();
   const reg = /href="([^"]+\.xml)"/gi;
   let match;
@@ -143,8 +123,7 @@ async function fetchManifestFromDirectory() {
   const names = [...files].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
   const entries = await Promise.all(names.map(async (name) => {
     try {
-      const res = await fetch(withVersion(`mv/${encodeURIComponent(name)}`), { cache: 'no-store' });
-      const text = await res.text();
+      const text = await fetchText(`mv/${encodeURIComponent(name)}`);
       return parseMovieMeta(text, name);
     } catch (err) {
       return { id: parseInt(name, 10) || 0, file: `mv/${name}`, name };
@@ -156,9 +135,8 @@ async function fetchManifestFromDirectory() {
 
 // 3) 兼容旧的 mv/movies.json
 async function fetchManifestFromJson() {
-  const response = await fetch(withVersion('mv/movies.json'), { cache: 'no-store' });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  const data = await response.json();
+  const text = await fetchText('mv/movies.json');
+  const data = JSON.parse(text);
   if (!Array.isArray(data)) throw new Error('返回格式不是数组');
   return data;
 }
@@ -172,35 +150,37 @@ async function loadManifest() {
   let loaded = false;
   for (const [label, loader] of loaders) {
     try {
-      manifest = await loader();
+      manifestList = await loader();
       loaded = true;
       if (label !== 'api') {
-        console.warn(`[main] 使用${label}方式加载 movie 列表`);
+        console.warn(`[edit] 使用${label}方式加载 movie 列表`);
       }
       break;
     } catch (err) {
-      console.warn(`[main] 通过${label}加载 movie 列表失败:`, err.message);
+      console.warn(`[edit] 通过${label}加载 movie 列表失败:`, err.message);
     }
   }
   if (!loaded) {
-    console.warn('[main] 无法加载 movie 列表，使用内置示例列表');
-    manifest = [
+    console.warn('[edit] 无法加载 movie 列表，使用内置示例列表');
+    manifestList = [
       { id: 1, file: 'mv/1.xml', name: '示例 1：基础播放' },
       { id: 2, file: 'mv/2.xml', name: '示例 2：循环播放' },
       { id: 3, file: 'mv/3.xml', name: '示例 3：模板继承' },
     ];
   }
+  manifest.length = 0;
+  manifest.push(...manifestList);
   els.movieSelect.innerHTML = '';
-  for (const entry of manifest) {
+  for (const entry of manifestList) {
     const option = document.createElement('option');
     option.value = String(entry.id);
     option.textContent = `${entry.id} - ${entry.name || entry.file}`;
     els.movieSelect.appendChild(option);
   }
-  if (manifest.length === 0) {
+  if (manifestList.length === 0) {
     log('mv 目录下没有找到 xml 文件');
   } else {
-    log(`已加载 ${manifest.length} 个 movie`);
+    log(`已加载 ${manifestList.length} 个 movie`);
   }
 }
 
@@ -212,7 +192,7 @@ async function preloadMovieForSelected() {
   setProgress(0, '0%');
 
   const id = parseInt(els.movieSelect.value, 10);
-  const entry = manifest.find((item) => item.id === id);
+  const entry = manifestList.find((item) => item.id === id);
   if (!entry) {
     setProgress(0, '未选择');
     return;
@@ -220,10 +200,14 @@ async function preloadMovieForSelected() {
 
   log(`开始加载 movie ${id} ...`);
   try {
-    const source = await ensureMovie(entry);
+    const source = await loadMovieFromUrl(entry.file, loadCtx, [String(entry.id)]);
     if (seq !== preloadSeq) return;
 
-    const resources = collectResourcesFromMovie(source);
+    // 递归加载 choice option 指向的 movie，确保跳转目标资源也提前加载
+    const allMovies = await loadMovieDependencies(source, loadCtx);
+    if (seq !== preloadSeq) return;
+
+    const resources = collectResourcesFromMovies(allMovies);
     setProgress(0, `0% (0/${resources.length})`);
 
     const result = await preloadResources(resources, (info) => {
@@ -240,7 +224,7 @@ async function preloadMovieForSelected() {
     if (result.failed.length > 0) {
       log(`movie ${id} 资源加载完成，${result.failed.length} 个资源失败`);
     } else {
-      log(`movie ${id} 资源加载完成（${resources.length} 个资源）`);
+      log(`movie ${id} 资源加载完成（${resources.length} 个资源，含跳转目标 movie）`);
     }
   } catch (err) {
     if (seq !== preloadSeq) return;
@@ -272,15 +256,11 @@ async function handleLocalXml(xmlText, name) {
   setPlayEnabled(false);
 
   try {
-    const templateId = peekTemplateId(xmlText);
-    if (templateId > 0 && !moviesById.has(templateId)) {
-      const templateEntry = manifest.find((entry) => entry.id === templateId);
-      if (templateEntry) await loadMovieFile(templateEntry.file);
-    }
-    const movie = MovieInfo.parse(xmlText, { templates: moviesById });
-    moviesById.set(movie.id, movie);
+    const movie = await registerMovieXml(xmlText, loadCtx);
+    const allMovies = await loadMovieDependencies(movie, loadCtx);
+    if (seq !== preloadSeq) return;
 
-    const resources = collectResourcesFromMovie(movie);
+    const resources = collectResourcesFromMovies(allMovies);
     setProgress(0, `0% (0/${resources.length})`);
     const result = await preloadResources(resources, (info) => {
       if (seq !== preloadSeq) return;
@@ -336,7 +316,8 @@ els.movieSelect.addEventListener('change', () => {
 els.playBtn.addEventListener('click', playSelected);
 
 els.reloadBtn.addEventListener('click', async () => {
-  moviesById.clear();
+  loadCtx.cache.clear();
+  loadCtx.templates.clear();
   await loadManifest();
   await preloadMovieForSelected();
   log('已重新加载 movie 列表');
