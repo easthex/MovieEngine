@@ -15,8 +15,10 @@ class MovieRuntime {
     this.logicalHeight = 540;
     this.images = new Set();        // 当前显示的图片记录（按插入顺序绘制）
     this.imageCache = new Map();    // src -> HTMLImageElement
+    this.preloadedUrls = new Map(); // 原始 src -> blob URL（预加载后使用）
     this.renderPending = false;
     this._onResize = this.resize.bind(this);
+    this.onAudioBlocked = null;     // 浏览器自动播放策略拦截声音时的回调
 
     this.basePath = '';
     this.resolvePath = null;
@@ -103,12 +105,44 @@ class MovieRuntime {
     return img;
   }
 
+  preloadImage(src) {
+    const img = this.loadImage(src);
+    if (!img) return Promise.resolve();
+    if (img.complete) {
+      if (img.naturalWidth > 0) return Promise.resolve();
+      return Promise.reject(new Error(`图片加载失败: ${src}`));
+    }
+    return new Promise((resolve, reject) => {
+      const onLoad = () => {
+        cleanup();
+        resolve();
+      };
+      const onError = () => {
+        cleanup();
+        reject(new Error(`图片加载失败: ${src}`));
+      };
+      const cleanup = () => {
+        img.removeEventListener('load', onLoad);
+        img.removeEventListener('error', onError);
+      };
+      img.addEventListener('load', onLoad);
+      img.addEventListener('error', onError);
+    });
+  }
+
+  setPreloadedUrl(src, url) {
+    if (src && url) {
+      this.preloadedUrls.set(src, url);
+    }
+  }
+
   setBasePath(path) {
     this.basePath = path || '';
   }
 
   resolve(src) {
     if (!src) return '';
+    if (this.preloadedUrls.has(src)) return this.preloadedUrls.get(src);
     if (this.resolvePath) return this.resolvePath(src);
     if (/^(https?:|data:|blob:|\/)/i.test(src)) return src;
     const base = this.basePath;
@@ -144,6 +178,9 @@ class MovieRuntime {
     audio.play().catch((err) => {
       console.warn('[MovieRuntime] 播放音效失败:', src, err);
       cleanup();
+      if (err && err.name === 'NotAllowedError' && this.onAudioBlocked) {
+        this.onAudioBlocked(err);
+      }
     });
     return audio;
   }
@@ -156,6 +193,9 @@ class MovieRuntime {
     this.music = audio;
     audio.play().catch((err) => {
       console.warn('[MovieRuntime] 播放音乐失败:', src, err);
+      if (err && err.name === 'NotAllowedError' && this.onAudioBlocked) {
+        this.onAudioBlocked(err);
+      }
     });
     return audio;
   }

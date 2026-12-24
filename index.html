@@ -3,67 +3,58 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Movie 播放器</title>
+  <title>MovieEngine - HTML + JS Movie 播放器</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <div class="app">
-    <header class="header">
-      <h1>Movie 播放器</h1>
-      <div class="status" id="status">当前 movie: 无</div>
+<body class="home-body">
+  <div class="home">
+    <header class="home-hero">
+      <div class="hero-badge">HTML + Canvas 2D</div>
+      <h1>MovieEngine</h1>
+      <p class="hero-desc">
+        用纯静态 HTML + JavaScript 实现的 movie 播放器，参考
+        <code>EntityMovie.cpp</code> 的结构，实现 MovieInfo / MovieClip 以及
+        Sound、Music、Image 三种 MovieAction。
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="edit.html">进入编辑器</a>
+        <a class="btn" href="play.html?mv=1">全屏播放示例 1</a>
+        <a class="btn" href="play.html?mv=2">全屏播放示例 2</a>
+      </div>
     </header>
 
-    <main class="main">
-      <section class="stage-panel">
-        <div class="stage" id="stage">
-          <div class="stage-hint">Canvas 舞台（960×540 逻辑分辨率）</div>
-          <canvas id="stage-canvas" width="960" height="540"></canvas>
-        </div>
-      </section>
+    <section class="feature-grid">
+      <article class="feature-card">
+        <h2>MovieInfo / MovieClip</h2>
+        <p>movie 按顺序执行 clip，clip 内多个 action 并发执行；支持 delay、scene、index、loop 以及 template 模板继承。</p>
+      </article>
+      <article class="feature-card">
+        <h2>三种 MovieAction</h2>
+        <p>Sound 播放音效，Music 播放背景音乐，Image 在 Canvas 舞台（960×540 逻辑分辨率）上显示图片。</p>
+      </article>
+      <article class="feature-card">
+        <h2>资源预加载</h2>
+        <p>播放前自动收集 XML 中引用的图片和音频资源并预加载，实时显示进度条，加载完成后才开始播放。</p>
+      </article>
+      <article class="feature-card">
+        <h2>全屏播放</h2>
+        <p><code>play.html?mv=1</code> 会加载 <code>mv/1.xml</code> 并全屏播放，支持 16:9 等比缩放和浏览器全屏。</p>
+      </article>
+    </section>
 
-      <section class="control-panel">
-        <div class="row">
-          <label for="movie-select">选择 movie</label>
-          <select id="movie-select"></select>
-          <button id="reload-btn" type="button">刷新列表</button>
-        </div>
+    <section class="home-section">
+      <h2>页面入口</h2>
+      <ul class="entry-list">
+        <li><code>edit.html</code>：选择 / 加载 movie，预加载资源后播放，带日志与调试控制。</li>
+        <li><code>play.html?mv=1</code>：从 URL query 读取 movie 编号，全屏自动播放。</li>
+        <li><code>mv/movie.xsd</code>：movie XML 定义，根节点为 <code>&lt;movie&gt;</code>，每个文件一个 movie。</li>
+        <li><code>mv/*.xml</code>：示例 movie 文件，例如 <code>1.xml</code>、<code>2.xml</code>、<code>3.xml</code>。</li>
+      </ul>
+    </section>
 
-        <div class="row buttons">
-          <button id="play-btn" type="button" class="primary">播放</button>
-          <button id="pause-btn" type="button">暂停</button>
-          <button id="stop-btn" type="button">停止</button>
-          <button id="skip-btn" type="button">跳过当前</button>
-        </div>
-
-        <div class="row">
-          <label for="file-input">加载本地 movie XML</label>
-          <input id="file-input" type="file" accept=".xml,application/xml,text/xml">
-        </div>
-
-        <div class="hint">
-          也可以把 movie XML 文件拖到舞台上播放。<br>
-          每个文件包含一个根节点为 &lt;movie&gt; 的 movie，格式见 mv/movie.xsd。
-        </div>
-
-        <div class="log-title">日志</div>
-        <div class="log" id="log"></div>
-      </section>
-    </main>
+    <footer class="home-footer">
+      <p>本地运行：双击 <code>run.bat</code> 或执行 <code>node server.js</code>，然后访问 <code>http://localhost:8080/</code>。</p>
+    </footer>
   </div>
-
-  <script>
-    if (location.protocol === 'file:') {
-      document.getElementById('status').textContent = '错误：请通过本地 HTTP 服务打开页面，不能直接双击 index.html';
-      var logEl = document.getElementById('log');
-      if (logEl) {
-        var line = document.createElement('div');
-        line.className = 'log-line';
-        line.style.color = '#ff8a8a';
-        line.textContent = '当前以 file:// 方式打开，浏览器会阻止 ES Module 和 fetch，导致列表为空且无法播放。请在项目目录执行 node server.js，然后访问 http://localhost:8080/';
-        logEl.appendChild(line);
-      }
-    }
-  </script>
-  <script type="module" src="js/main.js"></script>
 </body>
 </html>

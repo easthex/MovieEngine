@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie 编辑器</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>Movie 编辑器</h1>
+      <div class="header-right">
+        <a class="nav-link" href="index.html">首页</a>
+        <a class="nav-link" href="play.html?mv=1" target="_blank">全屏播放示例</a>
+        <div class="status" id="status">当前 movie: 无</div>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="stage-panel">
+        <div class="stage" id="stage">
+          <div class="stage-hint">Canvas 舞台（960×540 逻辑分辨率）</div>
+          <canvas id="stage-canvas" width="960" height="540"></canvas>
+        </div>
+      </section>
+
+      <section class="control-panel">
+        <div class="row">
+          <label for="movie-select">选择 movie</label>
+          <select id="movie-select"></select>
+          <button id="reload-btn" type="button">刷新列表</button>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+          <span class="progress-text" id="progress-text">0%</span>
+        </div>
+
+        <div class="row buttons">
+          <button id="play-btn" type="button" class="primary" disabled>播放</button>
+          <button id="pause-btn" type="button">暂停</button>
+          <button id="stop-btn" type="button">停止</button>
+          <button id="skip-btn" type="button">跳过当前</button>
+        </div>
+
+        <div class="row">
+          <label for="file-input">加载本地 movie XML</label>
+          <input id="file-input" type="file" accept=".xml,application/xml,text/xml">
+        </div>
+
+        <div class="hint">
+          也可以把 movie XML 文件拖到舞台上播放。<br>
+          每个文件包含一个根节点为 &lt;movie&gt; 的 movie，格式见 mv/movie.xsd。<br>
+          选择 movie 后会先预加载全部图片/音频资源，加载完成后“播放”按钮才可用。
+        </div>
+
+        <div class="log-title">日志</div>
+        <div class="log" id="log"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('status').textContent = '错误：请通过本地 HTTP 服务打开页面，不能直接双击 edit.html';
+      var logEl = document.getElementById('log');
+      if (logEl) {
+        var line = document.createElement('div');
+        line.className = 'log-line';
+        line.style.color = '#ff8a8a';
+        line.textContent = '当前以 file:// 方式打开，浏览器会阻止 ES Module 和 fetch，导致列表为空且无法播放。请在项目目录执行 node server.js，然后访问 http://localhost:8080/edit.html';
+        logEl.appendChild(line);
+      }
+    }
+  </script>
+  <script type="module" src="js/edit.js"></script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Movie 全屏播放</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="play-body">
+  <div class="fullscreen-stage" id="fullscreen-stage">
+    <canvas id="stage-canvas" width="960" height="540"></canvas>
+  </div>
+
+  <div class="play-overlay" id="loading-overlay">
+    <div class="play-loading-box">
+      <div class="play-title" id="loading-title">正在加载 movie...</div>
+      <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="progress-text" id="progress-text">0%</div>
+    </div>
+  </div>
+
+  <div class="play-overlay hidden" id="start-overlay">
+    <button class="big-play-btn" id="start-btn" type="button">▶ 点击开始播放</button>
+    <div class="play-tip">浏览器需要一次点击才能播放声音</div>
+  </div>
+
+  <div class="play-controls" id="play-controls">
+    <button id="replay-btn" type="button">重播</button>
+    <button id="fullscreen-btn" type="button">全屏</button>
+    <a class="control-link" href="edit.html">编辑页</a>
+    <a class="control-link" href="index.html">首页</a>
+  </div>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('loading-title').textContent = '请通过 HTTP 服务打开页面（node server.js）';
+      document.getElementById('progress-text').textContent = '不能直接双击 play.html';
+    }
+  </script>
+  <script type="module" src="js/play.js"></script>
+</body>
+</html>

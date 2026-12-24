@@ -1,10 +1,12 @@
-// main.js
-// 页面入口：加载 movie XML，驱动 MoviePlayer，并更新界面。
+// edit.js
+// 编辑/调试页面入口：加载 movie XML，预加载资源并显示进度条，
+// 资源加载完成后才允许点击播放按钮。
 
 import { MovieInfo } from './MovieInfo.js';
 import { MoviePlayer } from './MoviePlayer.js';
 import { movieRuntime } from './MovieRuntime.js';
 import { readXmlInt } from './MovieNode.js';
+import { collectResourcesFromMovie, preloadResources } from './MoviePreloader.js';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -18,6 +20,8 @@ const els = {
   log: document.getElementById('log'),
   stage: document.getElementById('stage'),
   stageCanvas: document.getElementById('stage-canvas'),
+  progressBar: document.getElementById('progress-bar'),
+  progressText: document.getElementById('progress-text'),
 };
 
 // Canvas 图片显示层（逻辑分辨率 960x540）
@@ -30,6 +34,9 @@ const player = new MoviePlayer(movieRuntime);
 // 已解析的 movie 缓存（也用于 template）
 const moviesById = new Map();
 let manifest = [];
+let preloadSeq = 0;
+let selectedMovie = null;
+let selectedLoaded = false;
 
 function log(message) {
   const time = new Date().toLocaleTimeString('zh-CN', { hour12: false });
@@ -38,6 +45,16 @@ function log(message) {
   line.textContent = `[${time}] ${message}`;
   els.log.appendChild(line);
   els.log.scrollTop = els.log.scrollHeight;
+}
+
+function setProgress(percent, text) {
+  const value = Math.max(0, Math.min(100, Number(percent) || 0));
+  els.progressBar.style.width = `${value}%`;
+  els.progressText.textContent = text || `${value}%`;
+}
+
+function setPlayEnabled(enabled) {
+  els.playBtn.disabled = !enabled;
 }
 
 function peekTemplateId(xmlText) {
@@ -177,32 +194,73 @@ async function loadManifest() {
   }
 }
 
-async function playSelected() {
+async function preloadMovieForSelected() {
+  const seq = ++preloadSeq;
+  selectedLoaded = false;
+  selectedMovie = null;
+  setPlayEnabled(false);
+  setProgress(0, '0%');
+
   const id = parseInt(els.movieSelect.value, 10);
   const entry = manifest.find((item) => item.id === id);
   if (!entry) {
-    log(`未找到 movie 条目: ${id}`);
+    setProgress(0, '未选择');
     return;
   }
+
+  log(`开始加载 movie ${id} ...`);
   try {
     const source = await ensureMovie(entry);
-    const movie = source.clone();
-    player.pushMovie(movie);
-    player.start();
-    if (player.currentMovieRef() === movie) {
-      log(`开始播放 movie ${movie.id}${movie.desc ? `（${movie.desc}）` : ''}`);
-    } else if (movie.isConcurrent()) {
-      log(`并发播放 movie ${movie.id}`);
+    if (seq !== preloadSeq) return;
+
+    const resources = collectResourcesFromMovie(source);
+    setProgress(0, `0% (0/${resources.length})`);
+
+    const result = await preloadResources(resources, (info) => {
+      if (seq !== preloadSeq) return;
+      setProgress(info.percent, `${info.percent}% (${info.doneCount}/${info.totalCount})`);
+    });
+    if (seq !== preloadSeq) return;
+
+    selectedMovie = source;
+    selectedLoaded = true;
+    setProgress(100, `100% (${resources.length}/${resources.length})`);
+    setPlayEnabled(true);
+
+    if (result.failed.length > 0) {
+      log(`movie ${id} 资源加载完成，${result.failed.length} 个资源失败`);
     } else {
-      log(`movie ${movie.id} 已加入等待队列（当前队列 ${player.waitingMoviesRef().length}）`);
+      log(`movie ${id} 资源加载完成（${resources.length} 个资源）`);
     }
   } catch (err) {
+    if (seq !== preloadSeq) return;
     console.error(err);
-    log(`播放失败: ${err.message}`);
+    log(`加载 movie ${id} 失败: ${err.message}`);
+    setProgress(0, '加载失败');
+    setPlayEnabled(false);
   }
 }
 
-async function playXmlText(xmlText, name) {
+function playSelected() {
+  if (!selectedLoaded || !selectedMovie) return;
+  const movie = selectedMovie.clone();
+  player.pushMovie(movie);
+  player.start();
+  if (player.currentMovieRef() === movie) {
+    log(`开始播放 movie ${movie.id}${movie.desc ? `（${movie.desc}）` : ''}`);
+  } else if (movie.isConcurrent()) {
+    log(`并发播放 movie ${movie.id}`);
+  } else {
+    log(`movie ${movie.id} 已加入等待队列（当前队列 ${player.waitingMoviesRef().length}）`);
+  }
+}
+
+async function handleLocalXml(xmlText, name) {
+  const seq = ++preloadSeq;
+  selectedLoaded = false;
+  selectedMovie = null;
+  setPlayEnabled(false);
+
   try {
     const templateId = peekTemplateId(xmlText);
     if (templateId > 0 && !moviesById.has(templateId)) {
@@ -211,12 +269,32 @@ async function playXmlText(xmlText, name) {
     }
     const movie = MovieInfo.parse(xmlText, { templates: moviesById });
     moviesById.set(movie.id, movie);
-    player.pushMovie(movie.clone());
+
+    const resources = collectResourcesFromMovie(movie);
+    setProgress(0, `0% (0/${resources.length})`);
+    const result = await preloadResources(resources, (info) => {
+      if (seq !== preloadSeq) return;
+      setProgress(info.percent, `${info.percent}% (${info.doneCount}/${info.totalCount})`);
+    });
+    if (seq !== preloadSeq) return;
+
+    selectedMovie = movie;
+    selectedLoaded = true;
+    setProgress(100, `100% (${resources.length}/${resources.length})`);
+    setPlayEnabled(true);
+    log(`已加载本地文件: ${name} (movie ${movie.id})${result.failed.length ? `，${result.failed.length} 个资源失败` : ''}`);
+
+    // 本地文件加载完成后自动播放
+    const clone = movie.clone();
+    player.pushMovie(clone);
     player.start();
-    log(`已从文件播放: ${name} (movie ${movie.id})`);
+    log(`开始播放 movie ${movie.id}`);
   } catch (err) {
+    if (seq !== preloadSeq) return;
     console.error(err);
-    log(`文件解析/播放失败: ${err.message}`);
+    log(`文件解析/加载失败: ${err.message}`);
+    setProgress(0, '加载失败');
+    setPlayEnabled(false);
   }
 }
 
@@ -241,11 +319,16 @@ player.setCompletedCallback((movie) => {
   log(`movie ${movie.id} 播放完成`);
 });
 
+els.movieSelect.addEventListener('change', () => {
+  preloadMovieForSelected();
+});
+
 els.playBtn.addEventListener('click', playSelected);
 
 els.reloadBtn.addEventListener('click', async () => {
   moviesById.clear();
   await loadManifest();
+  await preloadMovieForSelected();
   log('已重新加载 movie 列表');
 });
 
@@ -270,7 +353,7 @@ els.fileInput.addEventListener('change', async (event) => {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   const text = await file.text();
-  await playXmlText(text, file.name);
+  await handleLocalXml(text, file.name);
   event.target.value = '';
 });
 
@@ -283,14 +366,15 @@ els.stage.addEventListener('drop', async (event) => {
   const file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
   if (!file) return;
   const text = await file.text();
-  await playXmlText(text, file.name);
+  await handleLocalXml(text, file.name);
 });
 
 // 启动
-loadManifest().then(() => {
-  log('movie 播放器已就绪');
-  log('提示：建议使用 node server.js 启动，会自动列出 mv 下所有 xml');
-});
+(async () => {
+  await loadManifest();
+  log('movie 编辑器已就绪');
+  await preloadMovieForSelected();
+})();
 setInterval(updateStatus, 100);
 updateStatus();
 

@@ -26,9 +26,17 @@ python -m http.server 8080
 
 此时页面会尝试解析 `mv/` 目录列表自动列出所有 xml；若服务器不支持目录列表，则回退到 `mv/movies.json`。
 
+## 页面
+
+- `index.html`：首页介绍
+- `edit.html`：编辑器 / 调试页，选择 movie 后预加载资源并显示进度条，加载完成后播放按钮才可用
+- `play.html?mv=1`：全屏播放页，`mv=1` 对应 `mv/1.xml`，预加载资源并显示进度条，加载完成后自动播放
+
 ## 目录结构
 
-- `index.html`：播放器页面
+- `index.html`：首页介绍
+- `edit.html`：编辑器页面
+- `play.html`：全屏播放页面
 - `css/style.css`：页面样式
 - `js/MovieNode.js`：对应 `CMovieNode` / `CMovieItem`，以及 XML 读取工具
 - `js/MovieInfo.js`：对应 `CMovieInfo`，movie 顺序执行 clip，支持 `template` / `loop`
@@ -39,7 +47,9 @@ python -m http.server 8080
 - `js/MovieActionImage.js`：图片 action
 - `js/MoviePlayer.js`：对应 `CEntityMovie`，管理当前 / 等待 / 并发 movie
 - `js/MovieRuntime.js`：音频、场景、Canvas 图片绘制等运行时能力（舞台逻辑分辨率 960×540）
-- `js/main.js`：页面交互入口
+- `js/MoviePreloader.js`：收集并预加载 XML 中引用的图片 / 音频资源，提供进度回调
+- `js/edit.js`：编辑页交互入口
+- `js/play.js`：全屏播放页入口
 - `mv/movie.xsd`：movie XML schema，根节点为 `<movie>`
 - `mv/1.xml`、`mv/2.xml`、`mv/3.xml`：示例 movie（每个文件一个 movie）
 - `mv/movies.json`：页面 movie 列表
