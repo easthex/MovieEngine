@@ -2,11 +2,21 @@
 // 编辑/调试页面入口：加载 movie XML，预加载资源并显示进度条，
 // 资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js';
-import { MoviePlayer } from './MoviePlayer.js';
-import { movieRuntime } from './MovieRuntime.js';
-import { readXmlInt } from './MovieNode.js';
-import { collectResourcesFromMovie, preloadResources } from './MoviePreloader.js';
+import { MovieInfo } from './MovieInfo.js?v=20261224032019';
+import { MoviePlayer } from './MoviePlayer.js?v=20261224032019';
+import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
+import { readXmlInt } from './MovieNode.js?v=20261224032019';
+import { collectResourcesFromMovie, preloadResources, waitForStylesheets } from './MoviePreloader.js?v=20261224032019';
+
+// 发布构建时由 scripts/build.js 替换为时间戳；本地直接运行时保持占位符
+const BUILD_VERSION = '20261224032019';
+const HAS_BUILD_VERSION = !BUILD_VERSION.startsWith('__');
+
+function withVersion(url) {
+  if (!HAS_BUILD_VERSION) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}v=${encodeURIComponent(BUILD_VERSION)}`;
+}
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -65,7 +75,7 @@ function peekTemplateId(xmlText) {
 }
 
 async function fetchText(file) {
-  const response = await fetch(file);
+  const response = await fetch(withVersion(file));
   if (!response.ok) {
     throw new Error(`加载 ${file} 失败: HTTP ${response.status}`);
   }
@@ -133,7 +143,7 @@ async function fetchManifestFromDirectory() {
   const names = [...files].sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
   const entries = await Promise.all(names.map(async (name) => {
     try {
-      const res = await fetch(`mv/${encodeURIComponent(name)}`, { cache: 'no-store' });
+      const res = await fetch(withVersion(`mv/${encodeURIComponent(name)}`), { cache: 'no-store' });
       const text = await res.text();
       return parseMovieMeta(text, name);
     } catch (err) {
@@ -146,7 +156,7 @@ async function fetchManifestFromDirectory() {
 
 // 3) 兼容旧的 mv/movies.json
 async function fetchManifestFromJson() {
-  const response = await fetch('mv/movies.json', { cache: 'no-store' });
+  const response = await fetch(withVersion('mv/movies.json'), { cache: 'no-store' });
   if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const data = await response.json();
   if (!Array.isArray(data)) throw new Error('返回格式不是数组');
@@ -371,7 +381,15 @@ els.stage.addEventListener('drop', async (event) => {
 
 // 启动
 (async () => {
+  setProgress(0, '加载样式...');
   await loadManifest();
+  const cssOk = await waitForStylesheets();
+  if (!cssOk) {
+    log('样式加载失败，请强制刷新页面重试');
+    setProgress(0, '样式加载失败');
+    setPlayEnabled(false);
+    return;
+  }
   log('movie 编辑器已就绪');
   await preloadMovieForSelected();
 })();

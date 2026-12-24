@@ -4,7 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>MovieEngine - HTML + JS Movie 播放器</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261224032019">
+  <script>
+    window.__cssReady = new Promise(function (resolve) {
+      var link = document.querySelector("link[rel=\"stylesheet\"]");
+      if (!link) { resolve(true); return; }
+      if (link.sheet) { resolve(true); return; }
+      var done = false;
+      function finish(ok) { if (done) return; done = true; resolve(ok); }
+      link.addEventListener("load", function () { finish(true); });
+      link.addEventListener("error", function () { finish(false); });
+      setTimeout(function () { finish(false); }, 8000);
+    });
+  </script>
 </head>
 <body class="home-body">
   <div class="home">
@@ -17,9 +29,9 @@
         Sound、Music、Image 三种 MovieAction。
       </p>
       <div class="hero-actions">
-        <a class="btn primary" href="edit.html">进入编辑器</a>
-        <a class="btn" href="play.html?mv=1">全屏播放示例 1</a>
-        <a class="btn" href="play.html?mv=2">全屏播放示例 2</a>
+        <a class="btn primary" href="edit.html?v=20261224032019">进入编辑器</a>
+        <a class="btn" href="play.html?mv=1&v=20261224032019">全屏播放示例 1</a>
+        <a class="btn" href="play.html?mv=2&v=20261224032019">全屏播放示例 2</a>
       </div>
     </header>
 
@@ -53,7 +65,7 @@
     </section>
 
     <footer class="home-footer">
-      <p>本地运行：双击 <code>run.bat</code> 或执行 <code>node server.js</code>，然后访问 <code>http://localhost:8080/</code>。</p>
+      <p>东方遥月作品</p>
     </footer>
   </div>
 </body>

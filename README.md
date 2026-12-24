@@ -18,6 +18,27 @@ node server.js --open
 
 `--open` 会在服务启动后自动打开浏览器；不加则手动访问 `http://localhost:8080/`（可用 `node server.js 9000` 指定端口）。
 
+## 自动版本发布（GitHub Pages）
+
+推送到 `main` 时，`.github/workflows/pages.yml` 会自动执行 `node scripts/build.js`：
+
+- 生成 `dist/` 发布目录
+- 使用当前 UTC 时间戳作为版本号
+- 给 HTML 中的 CSS / JS / 页面链接加上 `?v=时间戳`
+- 给 JS 内部的 ES Module `import` 加上 `?v=时间戳`
+- 给 `mv/*.xml` 中的资源 `src` 加上 `?v=时间戳`
+- 通过 GitHub Actions 部署 `dist/` 到 GitHub Pages
+
+注意：首次使用需要在仓库 `Settings -> Pages -> Build and deployment -> Source` 中选择 **GitHub Actions**。
+
+本地也可以手动构建：
+
+```bash
+node scripts/build.js
+```
+
+如果直接提交源码 / 分支部署，发布前可以运行根目录的 `ver.bat`（或 `node .agents/skills/movieengine-release-version/scripts/stamp-version.js`），它会原地给所有 HTML 中的本地资源引用以及 JS import、XML src 加上时间戳版本号。也可以指定版本：`ver.bat --version=202612240001`。
+
 也可以用其他静态服务器：
 
 ```bash

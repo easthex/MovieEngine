@@ -11,11 +11,11 @@ import {
   readXmlInt,
   readXmlBool,
   formatFloat,
-} from './MovieNode.js';
-import { movieRuntime } from './MovieRuntime.js';
-import { MovieActionSound } from './MovieActionSound.js';
-import { MovieActionMusic } from './MovieActionMusic.js';
-import { MovieActionImage } from './MovieActionImage.js';
+} from './MovieNode.js?v=20261224032019';
+import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
+import { MovieActionSound } from './MovieActionSound.js?v=20261224032019';
+import { MovieActionMusic } from './MovieActionMusic.js?v=20261224032019';
+import { MovieActionImage } from './MovieActionImage.js?v=20261224032019';
 
 export class MovieClip extends MovieItem {
   constructor() {

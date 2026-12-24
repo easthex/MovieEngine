@@ -1,9 +1,9 @@
 // MovieActionMusic.js
 // 对应 C++ CMovieActionMusic：播放背景音乐，会停止上一首音乐。
 
-import { MovieAction } from './MovieAction.js';
-import { readXmlString, readXmlBool } from './MovieNode.js';
-import { movieRuntime } from './MovieRuntime.js';
+import { MovieAction } from './MovieAction.js?v=20261224032019';
+import { readXmlString, readXmlBool } from './MovieNode.js?v=20261224032019';
+import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
 
 export class MovieActionMusic extends MovieAction {
   constructor(xmlNode = null) {

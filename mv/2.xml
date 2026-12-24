@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="2" desc="循环播放 + 延迟">
   <clip>
-    <music src="assets/music.wav" loop="true"/>
+    <music src="assets/music.wav?v=20261224032019" loop="true"/>
   </clip>
   <loop repeat="3">
     <clip>
-      <sound src="assets/sound.wav"/>
-      <image src="assets/circle.svg" x="420" y="210" width="120" height="120" duration="0.4"/>
+      <sound src="assets/sound.wav?v=20261224032019"/>
+      <image src="assets/circle.svg?v=20261224032019" x="420" y="210" width="120" height="120" duration="0.4"/>
     </clip>
     <clip delay="0.2">
-      <image src="assets/logo.svg" x="240" y="120" width="480" height="120" duration="0.5"/>
+      <image src="assets/logo.svg?v=20261224032019" x="240" y="120" width="480" height="120" duration="0.5"/>
     </clip>
   </loop>
 </movie>

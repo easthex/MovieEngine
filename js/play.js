@@ -2,11 +2,21 @@
 // 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/1.xml），
 // 预加载 movie 使用的全部资源并显示进度条，加载完成后播放。
 
-import { MovieInfo } from './MovieInfo.js';
-import { MoviePlayer } from './MoviePlayer.js';
-import { movieRuntime } from './MovieRuntime.js';
-import { readXmlInt } from './MovieNode.js';
-import { collectResourcesFromMovie, preloadResources } from './MoviePreloader.js';
+import { MovieInfo } from './MovieInfo.js?v=20261224032019';
+import { MoviePlayer } from './MoviePlayer.js?v=20261224032019';
+import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
+import { readXmlInt } from './MovieNode.js?v=20261224032019';
+import { collectResourcesFromMovie, preloadResources, waitForStylesheets } from './MoviePreloader.js?v=20261224032019';
+
+// 发布构建时由 scripts/build.js 替换为时间戳；本地直接运行时保持占位符
+const BUILD_VERSION = '20261224032019';
+const HAS_BUILD_VERSION = !BUILD_VERSION.startsWith('__');
+
+function withVersion(url) {
+  if (!HAS_BUILD_VERSION) return url;
+  const sep = url.includes('?') ? '&' : '?';
+  return `${url}${sep}v=${encodeURIComponent(BUILD_VERSION)}`;
+}
 
 const els = {
   stageCanvas: document.getElementById('stage-canvas'),
@@ -63,7 +73,7 @@ function getMovieParam() {
 }
 
 async function fetchText(url) {
-  const response = await fetch(url, { cache: 'no-store' });
+  const response = await fetch(withVersion(url), { cache: 'no-store' });
   if (!response.ok) {
     throw new Error(`加载 ${url} 失败: HTTP ${response.status}`);
   }
@@ -115,10 +125,17 @@ async function main() {
     return;
   }
   document.title = `Movie ${mv} 全屏播放`;
-  els.loadingTitle.textContent = `正在加载 movie ${mv} ...`;
+  els.loadingTitle.textContent = '正在加载样式...';
   setProgress(0, '0%');
 
   try {
+    const cssOk = await waitForStylesheets();
+    if (!cssOk) {
+      showError('样式加载失败，请强制刷新页面重试');
+      return;
+    }
+
+    els.loadingTitle.textContent = `正在加载 movie ${mv} ...`;
     const templates = new Map();
     const movie = await loadMovieWithTemplates(mv, templates);
     const resources = collectResourcesFromMovie(movie);

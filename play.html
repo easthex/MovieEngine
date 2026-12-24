@@ -4,7 +4,29 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Movie 全屏播放</title>
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261224032019">
+  <script>
+    window.__cssReady = new Promise(function (resolve) {
+      var link = document.querySelector("link[rel=\"stylesheet\"]");
+      if (!link) { resolve(true); return; }
+      if (link.sheet) { resolve(true); return; }
+      var done = false;
+      function finish(ok) { if (done) return; done = true; resolve(ok); }
+      link.addEventListener("load", function () { finish(true); });
+      link.addEventListener("error", function () { finish(false); });
+      setTimeout(function () { finish(false); }, 8000);
+    });
+  </script>
+  <style>
+    html, body { margin: 0; background: #000; color: #e6e9ef; font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif; }
+    .hidden { display: none !important; }
+    .play-overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(0, 0, 0, 0.8); }
+    .play-loading-box { width: min(440px, 80vw); text-align: center; }
+    .play-title { font-size: 18px; font-weight: 600; margin-bottom: 14px; color: #e6e9ef; }
+    .progress { height: 10px; background: #12151b; border: 1px solid #3a4353; border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #2d6cdf, #35d0a5); transition: width 0.1s linear; }
+    .progress-text { margin-top: 10px; font-size: 12px; color: #9aa4b2; text-align: center; }
+  </style>
 </head>
 <body class="play-body">
   <div class="fullscreen-stage" id="fullscreen-stage">
@@ -27,8 +49,8 @@
   <div class="play-controls" id="play-controls">
     <button id="replay-btn" type="button">重播</button>
     <button id="fullscreen-btn" type="button">全屏</button>
-    <a class="control-link" href="edit.html">编辑页</a>
-    <a class="control-link" href="index.html">首页</a>
+    <a class="control-link" href="edit.html?v=20261224032019">编辑页</a>
+    <a class="control-link" href="index.html?v=20261224032019">首页</a>
   </div>
 
   <script>
@@ -37,6 +59,6 @@
       document.getElementById('progress-text').textContent = '不能直接双击 play.html';
     }
   </script>
-  <script type="module" src="js/play.js"></script>
+  <script type="module" src="js/play.js?v=20261224032019"></script>
 </body>
 </html>

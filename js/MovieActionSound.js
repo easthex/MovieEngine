@@ -1,9 +1,9 @@
 // MovieActionSound.js
 // 对应 C++ CMovieActionSound：播放一次音效，播放后立即完成。
 
-import { MovieAction } from './MovieAction.js';
-import { readXmlString } from './MovieNode.js';
-import { movieRuntime } from './MovieRuntime.js';
+import { MovieAction } from './MovieAction.js?v=20261224032019';
+import { readXmlString } from './MovieNode.js?v=20261224032019';
+import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
 
 export class MovieActionSound extends MovieAction {
   constructor(xmlNode = null) {

@@ -1,10 +1,41 @@
 // MoviePreloader.js
 // 收集 movie 中使用的资源，并在播放前预加载（图片 / 音频），提供进度回调。
 
-import { movieRuntime } from './MovieRuntime.js';
+import { movieRuntime } from './MovieRuntime.js?v=20261224032019';
 
 // 已预加载完成的资源 key: `${type}:${src}`
 const preloadedKeys = new Set();
+
+// 等待页面样式表加载完成（HTML 头部会提前挂好 window.__cssReady）
+export function waitForStylesheets() {
+  if (window.__cssReady && typeof window.__cssReady.then === 'function') {
+    return Promise.resolve(window.__cssReady);
+  }
+  const links = [...document.querySelectorAll('link[rel="stylesheet"]')];
+  if (links.length === 0) return Promise.resolve(true);
+  const tasks = links.map((link) => new Promise((resolve) => {
+    if (link.sheet) {
+      resolve(true);
+      return;
+    }
+    let settled = false;
+    let timer = 0;
+    const finish = (ok) => {
+      if (settled) return;
+      settled = true;
+      link.removeEventListener('load', onLoad);
+      link.removeEventListener('error', onError);
+      if (timer) clearTimeout(timer);
+      resolve(ok);
+    };
+    const onLoad = () => finish(true);
+    const onError = () => finish(false);
+    link.addEventListener('load', onLoad);
+    link.addEventListener('error', onError);
+    timer = setTimeout(() => finish(false), 8000);
+  }));
+  return Promise.all(tasks).then((results) => results.every(Boolean));
+}
 
 export function collectResourcesFromMovie(movie) {
   const result = [];

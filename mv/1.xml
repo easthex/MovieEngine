@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="1" desc="基础播放：音乐 + 图片 + 音效">
   <clip>
-    <music src="assets/music.wav" loop="true"/>
-    <image src="assets/logo.svg" x="240" y="120" width="480" height="120" duration="3"/>
+    <music src="assets/music.wav?v=20261224032019" loop="true"/>
+    <image src="assets/logo.svg?v=20261224032019" x="240" y="120" width="480" height="120" duration="3"/>
   </clip>
   <clip delay="0.5">
-    <sound src="assets/sound.wav"/>
-    <image src="assets/circle.svg" x="420" y="280" width="120" height="120" duration="2"/>
+    <sound src="assets/sound.wav?v=20261224032019"/>
+    <image src="assets/circle.svg?v=20261224032019" x="420" y="280" width="120" height="120" duration="2"/>
   </clip>
   <clip delay="0.2">
-    <image src="assets/banner.svg" x="180" y="430" width="600" height="80" duration="2"/>
-    <sound src="assets/sound.wav" delay="0.4"/>
+    <image src="assets/banner.svg?v=20261224032019" x="180" y="430" width="600" height="80" duration="2"/>
+    <sound src="assets/sound.wav?v=20261224032019" delay="0.4"/>
   </clip>
 </movie>
