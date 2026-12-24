@@ -16,7 +16,7 @@ import {
   readXmlFloat,
   readXmlInt,
   readXmlBool,
-} from './MovieNode.js?v=20261224104515';
+} from './MovieNode.js?v=20261224143809';
 
 // 把相对 sprite XML 的路径解析成相对 movie 根目录的路径（如 assets/sprite_wuchang.xml + sprite_wuchang.png）
 export function resolveRelativePath(baseSrc, rel) {

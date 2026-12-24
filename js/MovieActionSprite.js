@@ -8,9 +8,9 @@
 // 非循环动画播放一遍后停在最后一帧并完成（元素保留到 movie 结束或被 remove 删除）。
 // 命中帧：动画 XML 中 hitFrame（0 起始）触发 movieRuntime.onSpriteHit 与 canvas 的 sprite-hit 事件。
 
-import { MovieAction } from './MovieAction.js?v=20261224104515';
-import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261224104515';
-import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
+import { MovieAction } from './MovieAction.js?v=20261224143809';
+import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261224143809';
+import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
 
 export class MovieActionSprite extends MovieAction {
   constructor(xmlNode = null) {

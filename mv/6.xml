@@ -1,36 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="6" desc="序列帧精灵：wait / walk / run / attack / hurt / weak / cast / dead">
   <clip>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="360" y="440" animation="wait"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="360" y="440" animation="wait"/>
   </clip>
   <clip delay="1.2">
     <remove id="hero"/>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="340" y="440" animation="walk" duration="1"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="340" y="440" animation="walk" duration="1"/>
     <move target="hero" x="560" duration="1"/>
   </clip>
   <clip delay="0.2">
     <remove id="hero"/>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="660" y="440" animation="run" facing="left" duration="0.8"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="660" y="440" animation="run" facing="left" duration="0.8"/>
     <move target="hero" x="320" duration="0.8"/>
   </clip>
   <clip delay="0.2">
     <remove id="hero"/>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="420" y="440" animation="attack"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="420" y="440" animation="attack"/>
   </clip>
   <clip delay="0.3">
     <remove id="hero"/>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="420" y="440" animation="hurt"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="420" y="440" animation="hurt"/>
   </clip>
   <clip delay="0.3">
     <remove id="hero"/>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="420" y="440" animation="weak" duration="1.2"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="420" y="440" animation="weak" duration="1.2"/>
   </clip>
   <clip delay="0.2">
     <remove id="hero"/>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="420" y="440" animation="cast"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="420" y="440" animation="cast"/>
   </clip>
   <clip delay="0.4">
     <remove id="hero"/>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224104515" x="420" y="440" animation="dead"/>
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261224143809" x="420" y="440" animation="dead"/>
   </clip>
 </movie>

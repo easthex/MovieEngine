@@ -4,9 +4,9 @@
 // duration > 0 时显示指定秒数后移除并完成；
 // duration 缺省或为 0 时图片保持显示，action 立即完成，直到 movie 结束或停止时清除。
 
-import { MovieAction } from './MovieAction.js?v=20261224104515';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261224104515';
-import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
+import { MovieAction } from './MovieAction.js?v=20261224143809';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261224143809';
+import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
 
 export class MovieActionImage extends MovieAction {
   constructor(xmlNode = null) {

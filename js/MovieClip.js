@@ -11,15 +11,15 @@ import {
   readXmlInt,
   readXmlBool,
   formatFloat,
-} from './MovieNode.js?v=20261224104515';
-import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
-import { MovieActionSound } from './MovieActionSound.js?v=20261224104515';
-import { MovieActionMusic } from './MovieActionMusic.js?v=20261224104515';
-import { MovieActionImage } from './MovieActionImage.js?v=20261224104515';
-import { MovieActionChoice } from './MovieActionChoice.js?v=20261224104515';
-import { MovieActionMove } from './MovieActionMove.js?v=20261224104515';
-import { MovieActionRemove } from './MovieActionRemove.js?v=20261224104515';
-import { MovieActionSprite } from './MovieActionSprite.js?v=20261224104515';
+} from './MovieNode.js?v=20261224143809';
+import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
+import { MovieActionSound } from './MovieActionSound.js?v=20261224143809';
+import { MovieActionMusic } from './MovieActionMusic.js?v=20261224143809';
+import { MovieActionImage } from './MovieActionImage.js?v=20261224143809';
+import { MovieActionChoice } from './MovieActionChoice.js?v=20261224143809';
+import { MovieActionMove } from './MovieActionMove.js?v=20261224143809';
+import { MovieActionRemove } from './MovieActionRemove.js?v=20261224143809';
+import { MovieActionSprite } from './MovieActionSprite.js?v=20261224143809';
 
 export class MovieClip extends MovieItem {
   constructor() {

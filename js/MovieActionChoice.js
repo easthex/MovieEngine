@@ -5,9 +5,9 @@
 // - movie：中断当前 movie，直接执行新的 movie（资源在加载当前 movie 时已提前预加载）
 // - clip：自动结束当前 clip，跳转到当前 movie 下指定 id 的 clip
 
-import { MovieAction } from './MovieAction.js?v=20261224104515';
-import { xmlChildren, xmlLocalName, readXmlString } from './MovieNode.js?v=20261224104515';
-import { movieRuntime } from './MovieRuntime.js?v=20261224104515';
+import { MovieAction } from './MovieAction.js?v=20261224143809';
+import { xmlChildren, xmlLocalName, readXmlString } from './MovieNode.js?v=20261224143809';
+import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
 
 export class MovieActionChoice extends MovieAction {
   constructor(xmlNode = null) {
