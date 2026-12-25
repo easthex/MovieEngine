@@ -37,6 +37,10 @@ const els = {
   stageCanvas: document.getElementById('stage-canvas'),
   progressBar: document.getElementById('progress-bar'),
   progressText: document.getElementById('progress-text'),
+  runtimeMovie: document.getElementById('runtime-movie'),
+  xmlView: document.getElementById('xml-view'),
+  objectsList: document.getElementById('objects-list'),
+  objectsCount: document.getElementById('objects-count'),
 };
 
 // Canvas 图片显示层（逻辑分辨率 960x540）
@@ -59,6 +63,15 @@ let recordMinUntil = 0;
 let recordActiveSeen = false;
 let recordTimer = 0;
 const recordSupported = isRecordingSupported();
+
+// 运行时 / 对象窗口状态
+let inspectorMovie = null;
+let xmlViewKey = '';
+let xmlLineEls = new Map();
+let highlightedXmlRows = new Set();
+let lastHighlightKey = '';
+let lastScrolledXmlRow = null;
+let objectsSignature = '';
 
 const loadCtx = createLoadContext({
   resolveFile: (ref) => {
@@ -89,6 +102,280 @@ function setProgress(percent, text) {
   const value = Math.max(0, Math.min(100, Number(percent) || 0));
   els.progressBar.style.width = `${value}%`;
   els.progressText.textContent = text || `${value}%`;
+}
+
+function formatInspectorNumber(value) {
+  if (!Number.isFinite(value)) return '0';
+  return String(Math.round(value * 100) / 100);
+}
+
+function renderXmlView(movie) {
+  const text = movie && movie.xmlText ? String(movie.xmlText).replace(/\r\n?/g, '\n') : '';
+  const key = `${movie ? movie.id : ''}::${text}`;
+  if (key === xmlViewKey) return;
+  xmlViewKey = key;
+  xmlLineEls = new Map();
+  highlightedXmlRows = new Set();
+  lastHighlightKey = '';
+  lastScrolledXmlRow = null;
+  els.xmlView.innerHTML = '';
+  els.runtimeMovie.textContent = movie
+    ? `${movie.id}${movie.desc ? ` - ${movie.desc}` : ''}`
+    : '未加载';
+  if (!text) {
+    const empty = document.createElement('div');
+    empty.className = 'xml-empty';
+    empty.textContent = '暂无 XML';
+    els.xmlView.appendChild(empty);
+    return;
+  }
+  const lines = text.split('\n');
+  const frag = document.createDocumentFragment();
+  lines.forEach((line, index) => {
+    const row = document.createElement('div');
+    row.className = 'xml-line';
+    row.dataset.line = String(index + 1);
+    const no = document.createElement('span');
+    no.className = 'xml-line-no';
+    no.textContent = String(index + 1);
+    const code = document.createElement('span');
+    code.className = 'xml-line-text';
+    code.textContent = line || ' ';
+    const timer = document.createElement('span');
+    timer.className = 'xml-line-timer';
+    row.appendChild(no);
+    row.appendChild(code);
+    row.appendChild(timer);
+    frag.appendChild(row);
+    xmlLineEls.set(index + 1, row);
+  });
+  els.xmlView.appendChild(frag);
+}
+
+function setInspectorMovie(movie) {
+  if (!movie) return;
+  inspectorMovie = movie;
+  renderXmlView(movie);
+}
+
+function nodeBelongsToMovie(node, movie) {
+  if (!node || !node.sourceLine || !movie) return false;
+  if (!node.sourceXml || !movie.xmlText) return true;
+  return node.sourceXml === movie.xmlText;
+}
+
+function estimateActionRemaining(action, clipStarted) {
+  if (!action || action.isCompleted()) return 0;
+  const delay = Number.isFinite(action.delay) && action.delay > 0 ? action.delay : 0;
+  const duration = Number.isFinite(action.duration) && action.duration > 0 ? action.duration : 0;
+  const nodeType = typeof action.nodeType === 'function' ? action.nodeType() : '';
+
+  if (!action.isStarted()) {
+    const delayLeft = clipStarted
+      ? Math.max(0, delay - (action.sumElapse || 0))
+      : delay;
+    if (duration > 0) return delayLeft + duration;
+    if (nodeType === 'sprite') {
+      const def = action.src && movieRuntime.getSpriteDef(action.src);
+      const anim = def && typeof def.getAnimation === 'function'
+        ? def.getAnimation(action.animation || def.defaultAnimation)
+        : null;
+      if (anim && anim.frames && anim.frames.length > 0 && anim.fps > 0) {
+        if (anim.loop) return delayLeft;
+        return delayLeft + anim.frames.length / anim.fps;
+      }
+    }
+    if (nodeType === 'choice') return null;
+    return delayLeft;
+  }
+
+  if (duration > 0) {
+    return Math.max(0, duration - (action.elapsed || 0));
+  }
+
+  if (nodeType === 'sprite') {
+    const record = action.element;
+    if (!record) return 0;
+    if (record.finished) return 0;
+    const frames = record.frames || [];
+    const fps = record.fps || 0;
+    if (frames.length === 0 || !(fps > 0)) return 0;
+    const remainingFrames = Math.max(0, frames.length - 1 - record.frameIndex);
+    const frameDuration = 1 / fps;
+    return remainingFrames * frameDuration + Math.max(0, frameDuration - (record.frameTime || 0));
+  }
+
+  return null;
+}
+
+function estimateClipRemaining(clip) {
+  if (!clip || clip.isCompleted()) return 0;
+  const clipStarted = clip.isStarted() || (clip.sumElapse || 0) >= (clip.delay || 0);
+  const clipDelayLeft = clipStarted ? 0 : Math.max(0, (clip.delay || 0) - (clip.sumElapse || 0));
+  let maxActionRemaining = 0;
+  let unknown = false;
+  for (const action of clip.actions || []) {
+    if (!action || action.isCompleted()) continue;
+    const remaining = estimateActionRemaining(action, clipStarted);
+    if (remaining === null) {
+      unknown = true;
+      continue;
+    }
+    if (remaining > maxActionRemaining) maxActionRemaining = remaining;
+  }
+  if (unknown) return null;
+  return clipDelayLeft + maxActionRemaining;
+}
+
+function updateXmlHighlight() {
+  if (!inspectorMovie || !xmlViewKey) return;
+  const clipLines = new Set();
+  const actionLines = new Set();
+  const clipTimers = new Map();
+  const activeMovies = [];
+  const current = player.currentMovieRef();
+  if (current) activeMovies.push(current);
+  for (const movie of player.concurrentMoviesRef()) {
+    if (movie && !movie.isCompleted()) activeMovies.push(movie);
+  }
+  for (const movie of activeMovies) {
+    if (!movie || !movie.clips) continue;
+    const clip = movie.clips[movie.clipIdx];
+    if (!clip) continue;
+    if (nodeBelongsToMovie(clip, inspectorMovie)) {
+      clipLines.add(clip.sourceLine);
+      clipTimers.set(clip.sourceLine, estimateClipRemaining(clip));
+    }
+    for (const action of clip.actions) {
+      if (!action || action.isCompleted()) continue;
+      if (nodeBelongsToMovie(action, inspectorMovie)) actionLines.add(action.sourceLine);
+    }
+  }
+  const clipKey = [...clipLines].sort((a, b) => a - b).join(',');
+  const actionKey = [...actionLines].sort((a, b) => a - b).join(',');
+  const key = `${clipKey}|${actionKey}`;
+  if (key !== lastHighlightKey) {
+    lastHighlightKey = key;
+    for (const row of highlightedXmlRows) {
+      row.classList.remove('current-clip', 'current-action');
+      const timer = row.querySelector('.xml-line-timer');
+      if (timer) timer.textContent = '';
+    }
+    highlightedXmlRows = new Set();
+    let firstRow = null;
+    for (const lineNo of clipLines) {
+      const row = xmlLineEls.get(lineNo);
+      if (!row) continue;
+      row.classList.add('current-clip');
+      highlightedXmlRows.add(row);
+      if (!firstRow) firstRow = row;
+    }
+    for (const lineNo of actionLines) {
+      const row = xmlLineEls.get(lineNo);
+      if (!row) continue;
+      row.classList.add('current-action');
+      highlightedXmlRows.add(row);
+      if (!firstRow) firstRow = row;
+    }
+    if (firstRow && firstRow !== lastScrolledXmlRow) {
+      lastScrolledXmlRow = firstRow;
+      const viewRect = els.xmlView.getBoundingClientRect();
+      const rowRect = firstRow.getBoundingClientRect();
+      if (rowRect.top < viewRect.top) {
+        els.xmlView.scrollTop -= viewRect.top - rowRect.top;
+      } else if (rowRect.bottom > viewRect.bottom) {
+        els.xmlView.scrollTop += rowRect.bottom - viewRect.bottom;
+      }
+    }
+  }
+  for (const [lineNo, remaining] of clipTimers) {
+    const row = xmlLineEls.get(lineNo);
+    if (!row) continue;
+    const timer = row.querySelector('.xml-line-timer');
+    if (!timer) continue;
+    timer.textContent = remaining === null ? '倒计时 --' : `倒计时 ${remaining.toFixed(2)}s`;
+  }
+}
+
+function updateRuntimeInspector() {
+  const current = player.currentMovieRef();
+  const concurrent = player.concurrentMoviesRef().find((movie) => movie && !movie.isCompleted());
+  const active = current || concurrent || null;
+  if (active) setInspectorMovie(active);
+  else if (!inspectorMovie && selectedMovie) setInspectorMovie(selectedMovie);
+  updateXmlHighlight();
+}
+
+function updateObjectInspector() {
+  const records = [...movieRuntime.images];
+  const items = records.map((record) => {
+    const action = record.action;
+    const auto = !!(action && action.autoId);
+    let detail = '';
+    if (record.kind === 'sprite') {
+      const frameCount = record.frames ? record.frames.length : 0;
+      const frame = frameCount > 0 ? `${Math.min(record.frameIndex + 1, frameCount)}/${frameCount}` : '0/0';
+      detail = `动画 ${record.animation || '-'} 帧 ${frame} | x=${formatInspectorNumber(record.x)} y=${formatInspectorNumber(record.y)} | scale=${formatInspectorNumber(record.scale)}`;
+    } else {
+      const width = record.width > 0 ? record.width : (record.image && record.image.naturalWidth) || 0;
+      const height = record.height > 0 ? record.height : (record.image && record.image.naturalHeight) || 0;
+      detail = `x=${formatInspectorNumber(record.x)} y=${formatInspectorNumber(record.y)} | ${formatInspectorNumber(width)}×${formatInspectorNumber(height)}`;
+    }
+    if (record.owner) detail += ` | movie ${record.owner.id}`;
+    return { record, auto, detail };
+  });
+  const signature = items
+    .map(({ record, auto, detail }) => `${record.kind}|${record.id}|${auto}|${record.src}|${detail}`)
+    .join('\n');
+  if (signature === objectsSignature) return;
+  objectsSignature = signature;
+  els.objectsCount.textContent = String(items.length);
+  els.objectsList.innerHTML = '';
+  if (items.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'objects-empty';
+    empty.textContent = '当前没有对象';
+    els.objectsList.appendChild(empty);
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const { record, auto, detail } of items) {
+    const item = document.createElement('div');
+    item.className = 'object-item';
+    const head = document.createElement('div');
+    head.className = 'object-head';
+    const kind = document.createElement('span');
+    kind.className = `object-kind ${record.kind}`;
+    kind.textContent = record.kind;
+    const id = document.createElement('code');
+    id.className = 'object-id';
+    id.textContent = record.id || '(无 id)';
+    head.appendChild(kind);
+    head.appendChild(id);
+    if (auto) {
+      const tag = document.createElement('span');
+      tag.className = 'object-tag';
+      tag.textContent = '自动ID';
+      head.appendChild(tag);
+    }
+    item.appendChild(head);
+    const meta = document.createElement('div');
+    meta.className = 'object-meta';
+    meta.textContent = detail;
+    item.appendChild(meta);
+    const src = document.createElement('div');
+    src.className = 'object-src';
+    src.textContent = record.src || '';
+    src.title = record.src || '';
+    item.appendChild(src);
+    frag.appendChild(item);
+  }
+  els.objectsList.appendChild(frag);
+}
+
+function updateInspector() {
+  updateRuntimeInspector();
+  updateObjectInspector();
 }
 
 function setPlayEnabled(enabled) {
@@ -250,6 +537,9 @@ async function preloadMovieForSelected() {
     selectedLoaded = true;
     setProgress(100, `100% (${resources.length}/${resources.length})`);
     setPlayEnabled(true);
+    if (!player.currentMovieRef() && player.concurrentMoviesRef().length === 0) {
+      setInspectorMovie(source);
+    }
 
     if (result.failed.length > 0) {
       log(`movie ${id} 资源加载完成，${result.failed.length} 个资源失败`);
@@ -270,6 +560,7 @@ function playSelected() {
   const movie = selectedMovie.clone();
   player.pushMovie(movie);
   player.start();
+  setInspectorMovie(movie);
   if (player.currentMovieRef() === movie) {
     log(`开始播放 movie ${movie.id}${movie.desc ? `（${movie.desc}）` : ''}`);
   } else if (movie.isConcurrent()) {
@@ -302,12 +593,14 @@ async function handleLocalXml(xmlText, name) {
     selectedLoaded = true;
     setProgress(100, `100% (${resources.length}/${resources.length})`);
     setPlayEnabled(true);
+    setInspectorMovie(movie);
     log(`已加载本地文件: ${name} (movie ${movie.id})${result.failed.length ? `，${result.failed.length} 个资源失败` : ''}`);
 
     // 本地文件加载完成后自动播放
     const clone = movie.clone();
     player.pushMovie(clone);
     player.start();
+    setInspectorMovie(clone);
     log(`开始播放 movie ${movie.id}`);
   } catch (err) {
     if (seq !== preloadSeq) return;
@@ -425,6 +718,7 @@ async function startRecording() {
   recordTimer = setInterval(updateRecordingTick, 100);
   player.pushMovie(movie);
   player.start();
+  setInspectorMovie(movie);
 }
 
 async function finishRecording() {
@@ -447,6 +741,7 @@ async function finishRecording() {
     activeRecorder.error = err;
   }
   player.reset();
+  if (selectedMovie) setInspectorMovie(selectedMovie);
   els.pauseBtn.textContent = '暂停';
   setRecordingUi(false);
   updateRecordButton();
@@ -478,6 +773,7 @@ async function cancelRecording() {
   recorder = null;
   recordMovie = null;
   player.reset();
+  if (selectedMovie) setInspectorMovie(selectedMovie);
   els.pauseBtn.textContent = '暂停';
   setRecordingUi(false);
   updateRecordButton();
@@ -516,6 +812,7 @@ els.stopBtn.addEventListener('click', () => {
     return;
   }
   player.reset();
+  if (selectedMovie) setInspectorMovie(selectedMovie);
   els.pauseBtn.textContent = '暂停';
   log('已停止所有 movie');
 });
@@ -562,8 +859,12 @@ els.stage.addEventListener('drop', async (event) => {
   log('movie 编辑器已就绪');
   await preloadMovieForSelected();
 })();
-setInterval(updateStatus, 100);
+setInterval(() => {
+  updateStatus();
+  updateInspector();
+}, 100);
 updateStatus();
+updateInspector();
 
 // 便于调试
 window.moviePlayer = player;

@@ -31,6 +31,8 @@ export class MovieClip extends MovieItem {
     this.continuous = false;
     this.index = 0;
     this.actions = [];
+    this.sourceLine = 0;
+    this.sourceXml = null;
   }
 
   static fromXml(xmlNode, movie = null) {
@@ -41,6 +43,8 @@ export class MovieClip extends MovieItem {
     clip.sceneId = readXmlString(xmlNode, 'scene', '');
     clip.index = readXmlInt(xmlNode, 'index', 0);
     clip.continuous = readXmlBool(xmlNode, 'continuous', false);
+    clip.sourceLine = xmlNode.__sourceLine || 0;
+    clip.sourceXml = xmlNode.__sourceXml || null;
     for (const child of xmlChildren(xmlNode)) {
       const action = MovieClip.createAction(child);
       if (action) clip.appendAction(action);
@@ -109,6 +113,8 @@ export class MovieClip extends MovieItem {
     clip.continuous = this.continuous;
     clip.sceneId = this.sceneId;
     clip.index = this.index;
+    clip.sourceLine = this.sourceLine;
+    clip.sourceXml = this.sourceXml;
     for (const action of this.actions) {
       clip.appendAction(action.clone());
     }

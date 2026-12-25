@@ -9,6 +9,7 @@ import {
   readXmlString,
   readXmlInt,
   readXmlBool,
+  annotateXmlLines,
 } from './MovieNode.js?v=20261224143809';
 import { MovieClip } from './MovieClip.js?v=20261224143809';
 
@@ -24,6 +25,8 @@ export class MovieInfo extends MovieNode {
     this.clips = [];
     this.clipIdx = 0;
     this.skipped = false;
+    this.xmlText = '';
+    this.sourceLine = 1;
   }
 
   // 解析一个 XML 字符串，根节点必须是 <movie>。
@@ -43,7 +46,10 @@ export class MovieInfo extends MovieNode {
     if (rootName !== 'movie') {
       throw new Error(`movie.xsd 根节点必须是 <movie>，实际为 <${rootName}>`);
     }
-    return MovieInfo.fromXml(root, options);
+    annotateXmlLines(root, xmlString);
+    const movie = MovieInfo.fromXml(root, options);
+    movie.xmlText = xmlString;
+    return movie;
   }
 
   static fromXml(root, options = {}) {
@@ -63,6 +69,7 @@ export class MovieInfo extends MovieNode {
     movie.concurrent = readXmlBool(root, 'concurrent', false);
     movie.scenes = readXmlString(root, 'scenes', '');
     movie.desc = readXmlString(root, 'desc', '');
+    movie.sourceLine = root.__sourceLine || 1;
 
     for (const child of xmlChildren(root)) {
       const nodeName = xmlLocalName(child);
@@ -175,6 +182,8 @@ export class MovieInfo extends MovieNode {
     movie.template = this.template;
     movie.scenes = this.scenes;
     movie.desc = this.desc;
+    movie.xmlText = this.xmlText;
+    movie.sourceLine = this.sourceLine;
     for (const clip of this.clips) {
       movie.appendClip(clip.clone());
     }

@@ -33,8 +33,12 @@ export class MovieAction extends MovieItem {
     this.matchVar = '';
     this.clip = null;
     this.stopped = false;
+    this.sourceLine = 0;
+    this.sourceXml = null;
 
     if (xmlNode) {
+      this.sourceLine = xmlNode.__sourceLine || 0;
+      this.sourceXml = xmlNode.__sourceXml || null;
       this.id = readXmlString(xmlNode, 'id', '');
       this.delay = readXmlFloat(xmlNode, 'delay', 0);
       const matchHostName = readXmlString(xmlNode, 'match-host', '');
@@ -77,6 +81,8 @@ export class MovieAction extends MovieItem {
       action.delay = this.delay;
       action.matchHost = this.matchHost;
       action.matchVar = this.matchVar;
+      action.sourceLine = this.sourceLine;
+      action.sourceXml = this.sourceXml;
     }
     return action;
   }

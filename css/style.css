@@ -238,7 +238,7 @@ input[type="file"] {
 }
 
 .log {
-  height: 240px;
+  height: 228px;
   overflow-y: auto;
   background: #12151b;
   border: 1px solid #2a303b;
@@ -741,4 +741,186 @@ input[type="file"] {
 #sprite-select {
   flex: 1;
   min-width: 180px;
+}
+
+/* ===== 编辑页运行时 / 对象窗口 ===== */
+.inspector-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  gap: 20px;
+  margin-top: 20px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .inspector-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.inspector-panel {
+  min-width: 0;
+  background: #1c2028;
+  border: 1px solid #2a303b;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.inspector-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.inspector-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e6e9ef;
+}
+
+.inspector-sub {
+  min-width: 0;
+  font-size: 12px;
+  color: #9aa4b2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xml-view {
+  max-height: 420px;
+  overflow: auto;
+  background: #12151b;
+  border: 1px solid #2a303b;
+  border-radius: 6px;
+  padding: 8px 0;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.xml-line {
+  display: flex;
+  align-items: flex-start;
+  padding: 0 8px;
+  border-left: 3px solid transparent;
+}
+
+.xml-line-no {
+  flex: 0 0 42px;
+  padding-right: 10px;
+  text-align: right;
+  color: #5b6677;
+  user-select: none;
+}
+
+.xml-line-text {
+  white-space: pre;
+  color: #b8c2d0;
+}
+
+.xml-line.current-clip {
+  background: rgba(45, 108, 223, 0.16);
+  border-left-color: #2d6cdf;
+}
+
+.xml-line.current-clip .xml-line-text {
+  color: #dbe8ff;
+}
+
+.xml-line.current-action {
+  background: rgba(53, 208, 165, 0.16);
+  border-left-color: #35d0a5;
+}
+
+.xml-line.current-action .xml-line-text {
+  color: #d9fff4;
+}
+
+.xml-empty,
+.objects-empty {
+  padding: 14px;
+  color: #7f8a9a;
+  font-size: 12px;
+  text-align: center;
+}
+
+.objects-list {
+  max-height: 420px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.object-item {
+  background: #171b22;
+  border: 1px solid #2a303b;
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
+.object-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.object-kind {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #232a34;
+  color: #9fb0c8;
+}
+
+.object-kind.sprite {
+  background: #223247;
+  color: #8fc4ff;
+}
+
+.object-kind.image {
+  background: #1f3329;
+  color: #8ce0b5;
+}
+
+.object-id {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 12px;
+  color: #ffd76a;
+  word-break: break-all;
+}
+
+.object-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #3d2c10;
+  color: #ffb648;
+}
+
+.object-meta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #a8b2c1;
+  word-break: break-all;
+}
+
+.object-src {
+  margin-top: 2px;
+  font-size: 11px;
+  color: #7f8a9a;
+  word-break: break-all;
+}
+
+.xml-line-timer {
+  margin-left: auto;
+  padding-left: 14px;
+  color: #8fc4ff;
+  font-size: 11px;
+  white-space: nowrap;
+  user-select: none;
 }

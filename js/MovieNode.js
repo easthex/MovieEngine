@@ -52,6 +52,88 @@ export function formatFloat(value) {
   return String(parseFloat(value.toFixed(6)));
 }
 
+// 给 XML DOM 元素标注其在原始 XML 文本中的起始行号，供运行时窗口高亮使用。
+export function annotateXmlLines(root, xmlText) {
+  if (!root) return;
+  const source = String(xmlText || '');
+  const elements = [];
+  const collect = (node) => {
+    if (!node || node.nodeType !== 1) return;
+    elements.push(node);
+    for (let child = node.firstChild; child; child = child.nextSibling) {
+      if (child.nodeType === 1) collect(child);
+    }
+  };
+  collect(root);
+  if (elements.length === 0) return;
+
+  const tagLines = [];
+  let line = 1;
+  let cursor = 0;
+  const lineAt = (index) => {
+    for (let i = cursor; i < index; i++) {
+      if (source.charCodeAt(i) === 10) line++;
+    }
+    cursor = index;
+    return line;
+  };
+  const findTagEnd = (start) => {
+    let quote = '';
+    for (let i = start; i < source.length; i++) {
+      const ch = source[i];
+      if (quote) {
+        if (ch === quote) quote = '';
+      } else if (ch === '"' || ch === "'") {
+        quote = ch;
+      } else if (ch === '>') {
+        return i;
+      }
+    }
+    return -1;
+  };
+
+  let i = 0;
+  while (i < source.length) {
+    const lt = source.indexOf('<', i);
+    if (lt < 0) break;
+    if (source.startsWith('<!--', lt)) {
+      const end = source.indexOf('-->', lt + 4);
+      i = end < 0 ? source.length : end + 3;
+      continue;
+    }
+    if (source.startsWith('<![CDATA[', lt)) {
+      const end = source.indexOf(']]>', lt + 9);
+      i = end < 0 ? source.length : end + 3;
+      continue;
+    }
+    if (source.startsWith('<?', lt)) {
+      const end = source.indexOf('?>', lt + 2);
+      i = end < 0 ? source.length : end + 2;
+      continue;
+    }
+    if (source.startsWith('<!', lt)) {
+      const end = findTagEnd(lt + 2);
+      i = end < 0 ? source.length : end + 1;
+      continue;
+    }
+    if (source.startsWith('</', lt)) {
+      const end = findTagEnd(lt + 2);
+      i = end < 0 ? source.length : end + 1;
+      continue;
+    }
+    const end = findTagEnd(lt + 1);
+    if (end < 0) break;
+    tagLines.push(lineAt(lt));
+    i = end + 1;
+  }
+
+  for (let index = 0; index < elements.length; index++) {
+    const element = elements[index];
+    element.__sourceLine = tagLines[index] || 1;
+    element.__sourceXml = source;
+  }
+}
+
 export class MovieNode {
   constructor() {
     this.started = false;
