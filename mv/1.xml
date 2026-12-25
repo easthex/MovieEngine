@@ -12,4 +12,7 @@
     <image src="assets/banner.svg?v=20261224143809" x="180" y="430" width="600" height="80" duration="2"/>
     <sound src="assets/sound.wav?v=20261224143809" delay="0.4"/>
   </clip>
+  <clip>
+    <clear/>
+  </clip>
 </movie>

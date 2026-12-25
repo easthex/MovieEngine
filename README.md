@@ -73,6 +73,7 @@ python -m http.server 8080
 - `js/MovieActionChoice.js`：选择跳转 action（option 可指定 movie 或 clip，movie 优先）
 - `js/MovieActionMove.js`：移动指定 id 的场景元素（支持 duration 动画）
 - `js/MovieActionRemove.js`：删除指定 id 的场景元素
+- `js/MovieActionClear.js`：清空舞台上所有图片 / 精灵对象
 - `js/MovieLoader.js`：加载 movie XML、模板和 choice 跳转目标 movie，维护缓存
 - `js/MoviePlayer.js`：对应 `CEntityMovie`，管理当前 / 等待 / 并发 movie
 - `js/MovieRuntime.js`：音频、场景、Canvas 图片 / 精灵绘制等运行时能力（舞台逻辑分辨率 960×540）

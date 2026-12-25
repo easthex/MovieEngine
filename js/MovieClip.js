@@ -19,6 +19,7 @@ import { MovieActionImage } from './MovieActionImage.js?v=20261224143809';
 import { MovieActionChoice } from './MovieActionChoice.js?v=20261224143809';
 import { MovieActionMove } from './MovieActionMove.js?v=20261224143809';
 import { MovieActionRemove } from './MovieActionRemove.js?v=20261224143809';
+import { MovieActionClear } from './MovieActionClear.js?v=20261224143809';
 import { MovieActionSprite } from './MovieActionSprite.js?v=20261224143809';
 
 export class MovieClip extends MovieItem {
@@ -62,6 +63,8 @@ export class MovieClip extends MovieItem {
         return new MovieActionMove(xmlNode);
       case 'remove':
         return new MovieActionRemove(xmlNode);
+      case 'clear':
+        return new MovieActionClear(xmlNode);
       case 'sprite':
         return new MovieActionSprite(xmlNode);
       default:

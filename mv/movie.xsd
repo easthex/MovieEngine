@@ -215,6 +215,17 @@
                 </xs:attribute>
               </xs:complexType>
             </xs:element>
+            <xs:element name="clear" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  清空舞台上所有图片 / 精灵对象。
+                  属性：id、delay。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+              </xs:complexType>
+            </xs:element>
             <xs:element name="sprite" minOccurs="0" maxOccurs="unbounded">
               <xs:annotation>
                 <xs:documentation>
