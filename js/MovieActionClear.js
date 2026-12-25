@@ -2,8 +2,8 @@
 // 清空舞台上所有图片 / 精灵 / 音乐 / 音效对象。
 // 属性：delay、id（id 由基类统一处理，未指定时自动生成）。
 
-import { MovieAction } from './MovieAction.js?v=20261224143809';
-import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
+import { MovieAction } from './MovieAction.js?v=20261225102944';
+import { movieRuntime } from './MovieRuntime.js?v=20261225102944';
 
 export class MovieActionClear extends MovieAction {
   constructor(xmlNode = null) {

@@ -6,9 +6,9 @@
 //           缺省或为 0 时播放后立即完成，不阻塞 clip；
 // 音频会在 end、duration 到期、自然结束、clear / remove / stop 中最先发生的时刻停止。
 
-import { MovieAction } from './MovieAction.js?v=20261224143809';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261224143809';
-import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
+import { MovieAction } from './MovieAction.js?v=20261225102944';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261225102944';
+import { movieRuntime } from './MovieRuntime.js?v=20261225102944';
 
 export class MovieActionSound extends MovieAction {
   constructor(xmlNode = null) {

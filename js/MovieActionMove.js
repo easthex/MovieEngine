@@ -3,9 +3,9 @@
 // 属性：target（或直接用 id）、x、y、duration、delay。
 // duration > 0 时在指定时间内线性移动到目标位置；duration 缺省或为 0 时立即移动。
 
-import { MovieAction } from './MovieAction.js?v=20261224143809';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261224143809';
-import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
+import { MovieAction } from './MovieAction.js?v=20261225102944';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261225102944';
+import { movieRuntime } from './MovieRuntime.js?v=20261225102944';
 
 export class MovieActionMove extends MovieAction {
   constructor(xmlNode = null) {

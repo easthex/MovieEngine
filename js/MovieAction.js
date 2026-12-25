@@ -1,7 +1,7 @@
 // MovieAction.js
 // 对应 C++ MovieAction.h / MovieAction.cpp 中的 CMovieAction。
 
-import { MovieItem, readXmlFloat, readXmlString, formatFloat } from './MovieNode.js?v=20261224143809';
+import { MovieItem, readXmlFloat, readXmlString, formatFloat } from './MovieNode.js?v=20261225102944';
 
 export const MatchHost = {
   None: 0,
