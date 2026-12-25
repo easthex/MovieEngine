@@ -4,6 +4,7 @@
 
 import { MovieInfo } from './MovieInfo.js?v=20261224143809';
 import { MoviePlayer } from './MoviePlayer.js?v=20261224143809';
+import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261224143809';
 import { movieRuntime } from './MovieRuntime.js?v=20261224143809';
 import { readXmlInt } from './MovieNode.js?v=20261224143809';
 import {
@@ -29,6 +30,7 @@ const els = {
   pauseBtn: document.getElementById('pause-btn'),
   stopBtn: document.getElementById('stop-btn'),
   skipBtn: document.getElementById('skip-btn'),
+  recordBtn: document.getElementById('record-btn'),
   status: document.getElementById('status'),
   log: document.getElementById('log'),
   stage: document.getElementById('stage'),
@@ -49,6 +51,14 @@ let manifestList = [];
 let preloadSeq = 0;
 let selectedMovie = null;
 let selectedLoaded = false;
+let recorder = null;
+let recording = false;
+let recordMovie = null;
+let recordStartedAt = 0;
+let recordMinUntil = 0;
+let recordActiveSeen = false;
+let recordTimer = 0;
+const recordSupported = isRecordingSupported();
 
 const loadCtx = createLoadContext({
   resolveFile: (ref) => {
@@ -82,7 +92,27 @@ function setProgress(percent, text) {
 }
 
 function setPlayEnabled(enabled) {
-  els.playBtn.disabled = !enabled;
+  selectedLoaded = !!enabled && !!selectedMovie;
+  els.playBtn.disabled = !selectedLoaded;
+  updateRecordButton();
+}
+
+function updateRecordButton() {
+  els.recordBtn.disabled = !recordSupported || recording || !selectedLoaded;
+  if (!recordSupported) {
+    els.recordBtn.title = '当前浏览器不支持视频录制';
+  }
+}
+
+function setRecordingUi(active) {
+  els.movieSelect.disabled = active;
+  els.reloadBtn.disabled = active;
+  els.fileInput.disabled = active;
+  els.playBtn.disabled = active || !selectedLoaded;
+  els.pauseBtn.disabled = active;
+  els.skipBtn.disabled = active;
+  els.stopBtn.textContent = active ? '取消生成' : '停止';
+  updateRecordButton();
 }
 
 function parseMovieMeta(xmlText, fileName) {
@@ -315,6 +345,157 @@ els.movieSelect.addEventListener('change', () => {
 
 els.playBtn.addEventListener('click', playSelected);
 
+function updateRecordingTick() {
+  if (!recording) return;
+  const elapsed = (performance.now() - recordStartedAt) / 1000;
+  els.recordBtn.textContent = `生成中 ${elapsed.toFixed(1)}s`;
+  const busy =
+    !!player.currentMovieRef() ||
+    player.waitingMoviesRef().length > 0 ||
+    player.concurrentMoviesRef().length > 0;
+  if (busy) recordActiveSeen = true;
+  if (recordActiveSeen && !busy && performance.now() >= recordMinUntil) {
+    finishRecording();
+  }
+}
+
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+function safeFileName(text) {
+  return String(text || '').replace(/[\\/:*?"<>|\r\n]+/g, '_').trim();
+}
+
+async function startRecording() {
+  if (recording || !selectedLoaded || !selectedMovie) return;
+  if (!recordSupported) {
+    log('当前浏览器不支持视频生成（需要 MediaRecorder 与 canvas.captureStream）');
+    return;
+  }
+
+  const movie = selectedMovie.clone();
+  recording = true;
+  recordMovie = movie;
+  recordActiveSeen = false;
+  setRecordingUi(true);
+  els.recordBtn.textContent = '准备录制...';
+  log(`开始生成 movie ${movie.id} 的视频 ...`);
+
+  player.reset();
+  els.pauseBtn.textContent = '暂停';
+  movieRuntime.render();
+
+  const activeRecorder = new MovieRecorder(movieRuntime, els.stageCanvas, {
+    width: movieRuntime.logicalWidth,
+    height: movieRuntime.logicalHeight,
+    fps: 30,
+  });
+  recorder = activeRecorder;
+  try {
+    await activeRecorder.start();
+  } catch (err) {
+    console.error(err);
+    recorder = null;
+    recording = false;
+    recordMovie = null;
+    setRecordingUi(false);
+    updateRecordButton();
+    els.recordBtn.textContent = '生成视频';
+    log(`生成视频失败: ${err.message}`);
+    return;
+  }
+
+  if (!recording || recorder !== activeRecorder) {
+    // 启动过程中被取消
+    activeRecorder.cancel();
+    return;
+  }
+
+  recordStartedAt = performance.now();
+  recordMinUntil = recordStartedAt + 800;
+  els.recordBtn.textContent = '生成中 0.0s';
+  recordTimer = setInterval(updateRecordingTick, 100);
+  player.pushMovie(movie);
+  player.start();
+}
+
+async function finishRecording() {
+  if (!recording || !recorder) return;
+  recording = false;
+  if (recordTimer) {
+    clearInterval(recordTimer);
+    recordTimer = 0;
+  }
+  const activeRecorder = recorder;
+  recorder = null;
+  const movie = recordMovie;
+  const elapsed = (performance.now() - recordStartedAt) / 1000;
+  els.recordBtn.textContent = '保存中...';
+
+  let blob = null;
+  try {
+    blob = await activeRecorder.stop();
+  } catch (err) {
+    activeRecorder.error = err;
+  }
+  player.reset();
+  els.pauseBtn.textContent = '暂停';
+  setRecordingUi(false);
+  updateRecordButton();
+  els.recordBtn.textContent = '生成视频';
+  recordMovie = null;
+
+  if (!blob || blob.size === 0) {
+    const reason = activeRecorder.error ? activeRecorder.error.message : '录制结果为空';
+    log(`生成视频失败: ${reason}`);
+    return;
+  }
+
+  const ext = /mp4/i.test(activeRecorder.mimeType) ? 'mp4' : 'webm';
+  const desc = movie && movie.desc ? `_${safeFileName(movie.desc)}` : '';
+  const fileName = `movie_${movie ? movie.id : 'video'}${desc}.${ext}`;
+  downloadBlob(blob, fileName);
+  const sizeMb = (blob.size / 1024 / 1024).toFixed(2);
+  log(`视频生成完成: ${fileName}（${elapsed.toFixed(1)}s，${sizeMb} MB）`);
+}
+
+async function cancelRecording() {
+  if (!recording) return;
+  recording = false;
+  if (recordTimer) {
+    clearInterval(recordTimer);
+    recordTimer = 0;
+  }
+  const activeRecorder = recorder;
+  recorder = null;
+  recordMovie = null;
+  player.reset();
+  els.pauseBtn.textContent = '暂停';
+  setRecordingUi(false);
+  updateRecordButton();
+  els.recordBtn.textContent = '生成视频';
+  if (activeRecorder) {
+    try {
+      await activeRecorder.cancel();
+    } catch (err) {
+      // ignore
+    }
+  }
+  log('已取消视频生成');
+}
+
+els.recordBtn.addEventListener('click', () => {
+  startRecording();
+});
+
 els.reloadBtn.addEventListener('click', async () => {
   loadCtx.cache.clear();
   loadCtx.templates.clear();
@@ -330,6 +511,10 @@ els.pauseBtn.addEventListener('click', () => {
 });
 
 els.stopBtn.addEventListener('click', () => {
+  if (recording) {
+    cancelRecording();
+    return;
+  }
   player.reset();
   els.pauseBtn.textContent = '暂停';
   log('已停止所有 movie');
@@ -370,6 +555,9 @@ els.stage.addEventListener('drop', async (event) => {
     setProgress(0, '样式加载失败');
     setPlayEnabled(false);
     return;
+  }
+  if (!recordSupported) {
+    log('当前浏览器不支持视频生成（需要 MediaRecorder 与 canvas.captureStream）');
   }
   log('movie 编辑器已就绪');
   await preloadMovieForSelected();

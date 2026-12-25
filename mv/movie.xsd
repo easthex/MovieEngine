@@ -100,7 +100,10 @@
               <xs:annotation>
                 <xs:documentation>
                   播放音效。
-                  属性：src、delay。
+                  属性：src、begin、end、duration、delay、id。
+                  begin / end：音频播放区间，begin 为起始秒数，end 为绝对结束秒数（不是持续时长）；
+                  duration：action 生命周期，大于0时等待指定秒数后移除并完成，缺省或为0时播放后立即完成。
+                  音频会在 end、duration 到期、自然结束、clear / remove / stop 中最先发生的时刻停止。
                 </xs:documentation>
               </xs:annotation>
               <xs:complexType>
@@ -116,13 +119,52 @@
                     </xs:restriction>
                   </xs:simpleType>
                 </xs:attribute>
+                <xs:attribute name="begin">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float begin：从音频第 begin 秒开始播放，缺省为0。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="end">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float end：播放到音频第 end 秒结束（绝对秒数），缺省或为0表示不限制。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="duration">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float duration：action 生命周期（秒），缺省或为0时不阻塞 clip。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
               </xs:complexType>
             </xs:element>
             <xs:element name="music" minOccurs="0" maxOccurs="unbounded">
               <xs:annotation>
                 <xs:documentation>
                   播放音乐。
-                  属性：src、loop、delay。
+                  属性：src、loop、begin、end、duration、delay、id。
+                  begin / end：音频播放区间，begin 为起始秒数，end 为绝对结束秒数（不是持续时长）；
+                  duration：action 生命周期，大于0时等待指定秒数后移除并完成，缺省或为0时启动后立即完成；
+                  音频会在 end、duration 到期、自然结束、clear / remove / stop 中最先发生的时刻停止。
                 </xs:documentation>
               </xs:annotation>
               <xs:complexType>
@@ -141,11 +183,47 @@
                 <xs:attribute name="loop">
                   <xs:annotation>
                     <xs:documentation>
-                      bool loop：是否循环播放。
+                      bool loop：是否循环播放；指定 end 时按 end 硬结束，不循环。
                     </xs:documentation>
                   </xs:annotation>
                   <xs:simpleType>
                     <xs:restriction base="xs:boolean">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="begin">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float begin：从音频第 begin 秒开始播放，缺省为0。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="end">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float end：播放到音频第 end 秒结束（绝对秒数），缺省或为0表示不限制。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="duration">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float duration：action 生命周期（秒），缺省或为0时不阻塞 clip。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
                     </xs:restriction>
                   </xs:simpleType>
                 </xs:attribute>
@@ -199,7 +277,7 @@
             <xs:element name="remove" minOccurs="0" maxOccurs="unbounded">
               <xs:annotation>
                 <xs:documentation>
-                  删除指定id的场景元素。
+                  删除指定id的场景元素（图片 / 精灵 / 音乐 / 音效）。
                   属性：id、target、delay。
                   target缺省时使用id作为目标元素id。
                 </xs:documentation>
@@ -218,7 +296,7 @@
             <xs:element name="clear" minOccurs="0" maxOccurs="unbounded">
               <xs:annotation>
                 <xs:documentation>
-                  清空舞台上所有图片 / 精灵对象。
+                  清空舞台上所有图片 / 精灵 / 音乐 / 音效对象。
                   属性：id、delay。
                 </xs:documentation>
               </xs:annotation>

@@ -57,6 +57,10 @@
           <button id="skip-btn" type="button">跳过当前</button>
         </div>
 
+        <div class="row buttons">
+          <button id="record-btn" type="button" disabled>生成视频</button>
+        </div>
+
         <div class="row">
           <label for="file-input">加载本地 movie XML</label>
           <input id="file-input" type="file" accept=".xml,application/xml,text/xml">
@@ -65,7 +69,8 @@
         <div class="hint">
           也可以把 movie XML 文件拖到舞台上播放。<br>
           每个文件包含一个根节点为 &lt;movie&gt; 的 movie，格式见 mv/movie.xsd。<br>
-          选择 movie 后会先预加载全部图片/音频资源，加载完成后“播放”按钮才可用。
+          选择 movie 后会先预加载全部图片/音频资源，加载完成后“播放”按钮才可用。<br>
+          “生成视频”会从头播放当前 movie 并实时录制为视频（默认 960×540，格式取决于浏览器，通常为 WebM）。
         </div>
 
         <div class="log-title">日志</div>

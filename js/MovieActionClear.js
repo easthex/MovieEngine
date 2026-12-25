@@ -1,5 +1,5 @@
 // MovieActionClear.js
-// 清空舞台上所有图片 / 精灵对象。
+// 清空舞台上所有图片 / 精灵 / 音乐 / 音效对象。
 // 属性：delay、id（id 由基类统一处理，未指定时自动生成）。
 
 import { MovieAction } from './MovieAction.js?v=20261224143809';
@@ -19,7 +19,7 @@ export class MovieActionClear extends MovieAction {
   }
 
   onStart() {
-    movieRuntime.clearImages();
+    movieRuntime.clearElements();
     this.complete();
   }
 

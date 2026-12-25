@@ -7,8 +7,9 @@ import { parseSpriteXml } from './SpriteDef.js?v=20261224143809';
 class MovieRuntime {
   constructor() {
     this.scenes = new Set();
-    this.music = null;
-    this.sounds = new Set();
+    this.music = null;              // 当前背景音乐记录
+    this.audioRecords = new Set();  // 音乐 / 音效记录（按插入顺序）
+    this.audioPaused = false;
 
     // Canvas 图片渲染
     this.canvas = null;
@@ -25,6 +26,8 @@ class MovieRuntime {
     this._onResize = this.resize.bind(this);
     this.onAudioBlocked = null;     // 浏览器自动播放策略拦截声音时的回调
     this.jumpHandler = null;        // MovieActionChoice 跳转处理回调
+    this.audioContext = null;       // 录制时用于捕获音频的 AudioContext
+    this.audioDestination = null;   // 录制时音频输出目标节点
 
     this.basePath = '';
     this.resolvePath = null;
@@ -240,52 +243,228 @@ class MovieRuntime {
   }
 
   // ---- 音频 ----
-  playSound(src) {
-    if (!src) return null;
+  // 录制视频时把新创建的音频元素同时路由到扬声器和 MediaStream 目标节点。
+  setAudioCapture(audioContext, destination) {
+    this.audioContext = audioContext || null;
+    this.audioDestination = destination || null;
+  }
+
+  clearAudioCapture() {
+    this.audioContext = null;
+    this.audioDestination = null;
+  }
+
+  createAudio(src) {
     const audio = new Audio(this.resolve(src));
-    this.sounds.add(audio);
-    const cleanup = () => this.sounds.delete(audio);
-    audio.addEventListener('ended', cleanup);
-    audio.addEventListener('error', cleanup);
-    audio.play().catch((err) => {
-      console.warn('[MovieRuntime] 播放音效失败:', src, err);
-      cleanup();
-      if (err && err.name === 'NotAllowedError' && this.onAudioBlocked) {
-        this.onAudioBlocked(err);
+    if (this.audioContext && this.audioDestination) {
+      try {
+        const source = this.audioContext.createMediaElementSource(audio);
+        source.connect(this.audioDestination);
+        source.connect(this.audioContext.destination);
+      } catch (err) {
+        console.warn('[MovieRuntime] 音频录制路由失败:', err);
       }
-    });
+    }
     return audio;
   }
 
-  playMusic(src, loop = false) {
-    this.stopMusic();
+  createAudioRecord(kind, options = {}) {
+    const src = options.src || '';
     if (!src) return null;
-    const audio = new Audio(this.resolve(src));
-    audio.loop = !!loop;
-    this.music = audio;
-    audio.play().catch((err) => {
-      console.warn('[MovieRuntime] 播放音乐失败:', src, err);
-      if (err && err.name === 'NotAllowedError' && this.onAudioBlocked) {
-        this.onAudioBlocked(err);
+    const begin = Number.isFinite(options.begin) && options.begin > 0 ? options.begin : 0;
+    const end = Number.isFinite(options.end) && options.end > 0 ? options.end : 0;
+    if (end > 0 && begin >= end) return null;
+    const audio = this.createAudio(src);
+    audio.preload = 'auto';
+    // 指定 end 时按绝对结束秒数硬停止，不使用原生循环。
+    audio.loop = !!options.loop && !(end > 0);
+    if (begin > 0) {
+      try {
+        audio.currentTime = begin;
+      } catch (err) {
+        // ignore
       }
+    }
+    const record = {
+      kind,
+      id: options.id != null ? String(options.id) : '',
+      action: options.action || null,
+      src,
+      audio,
+      owner: options.owner || null,
+      begin,
+      end,
+      loop: !!options.loop,
+      ended: false,
+      pausedByPlayer: false,
+    };
+    this.audioRecords.add(record);
+    if (kind === 'music') this.music = record;
+
+    const cleanup = () => {
+      if (record.ended) return;
+      record.ended = true;
+      this.removeAudioRecord(record, false);
+    };
+    audio.addEventListener('ended', cleanup);
+    audio.addEventListener('error', cleanup);
+
+    this.startAudioPlayback(record);
+    return record;
+  }
+
+  // 由 MoviePlayer 每帧调用：音频播放到绝对结束秒数 end 时停止并移除。
+  updateAudios() {
+    if (this.audioRecords.size === 0) return;
+    for (const record of [...this.audioRecords]) {
+      if (record.ended || !(record.end > 0)) continue;
+      const audio = record.audio;
+      if (!audio) continue;
+      if (audio.currentTime >= record.end) {
+        record.ended = true;
+        this.removeAudioRecord(record, true);
+      }
+    }
+  }
+
+  startAudioPlayback(record) {
+    if (!record || record.ended) return;
+    if (this.audioPaused) {
+      record.pausedByPlayer = true;
+      return;
+    }
+    const promise = record.audio.play();
+    if (!promise || typeof promise.catch !== 'function') return;
+    promise.catch((err) => {
+      if (err && err.name === 'AbortError') return;
+      if (record.ended || !this.audioRecords.has(record)) return;
+      const label = record.kind === 'music' ? '音乐' : '音效';
+      console.warn(`[MovieRuntime] 播放${label}失败:`, record.src, err);
+      if (err && err.name === 'NotAllowedError') {
+        if (this.onAudioBlocked) this.onAudioBlocked(err);
+        return;
+      }
+      record.ended = true;
+      this.removeAudioRecord(record, false);
     });
-    return audio;
+  }
+
+  playSound(srcOrOptions, maybeOptions = {}) {
+    const options = typeof srcOrOptions === 'object' && srcOrOptions !== null
+      ? { ...srcOrOptions }
+      : { ...maybeOptions, src: srcOrOptions };
+    return this.createAudioRecord('sound', options);
+  }
+
+  playMusic(srcOrOptions, loop = false) {
+    const options = typeof srcOrOptions === 'object' && srcOrOptions !== null
+      ? { ...srcOrOptions }
+      : { src: srcOrOptions, loop };
+    this.stopMusic();
+    if (!options.src) return null;
+    return this.createAudioRecord('music', options);
+  }
+
+  removeAudioRecord(record, resetPosition = true) {
+    if (!record) return false;
+    const removed = this.audioRecords.delete(record);
+    if (this.music === record) this.music = null;
+    record.pausedByPlayer = false;
+    const audio = record.audio;
+    if (audio) {
+      try {
+        audio.pause();
+      } catch (err) {
+        // ignore
+      }
+      if (resetPosition) {
+        try {
+          audio.currentTime = 0;
+        } catch (err) {
+          // ignore
+        }
+      }
+    }
+    return removed;
+  }
+
+  hideAudio(record) {
+    if (!record) return false;
+    record.ended = true;
+    return this.removeAudioRecord(record, true);
+  }
+
+  findAudiosById(id) {
+    const key = String(id || '');
+    if (!key) return [];
+    return [...this.audioRecords].filter((record) => String(record.id) === key);
+  }
+
+  removeAudiosById(id) {
+    const records = this.findAudiosById(id);
+    for (const record of records) {
+      record.ended = true;
+      this.removeAudioRecord(record, true);
+    }
+    return records.length;
   }
 
   stopMusic() {
-    if (this.music) {
-      this.music.pause();
-      this.music.currentTime = 0;
-      this.music = null;
+    for (const record of [...this.audioRecords]) {
+      if (record.kind === 'music') {
+        record.ended = true;
+        this.removeAudioRecord(record, true);
+      }
     }
+    this.music = null;
   }
 
   stopSounds() {
-    for (const audio of this.sounds) {
-      audio.pause();
-      audio.currentTime = 0;
+    for (const record of [...this.audioRecords]) {
+      if (record.kind === 'sound') {
+        record.ended = true;
+        this.removeAudioRecord(record, true);
+      }
     }
-    this.sounds.clear();
+  }
+
+  clearAudios() {
+    for (const record of [...this.audioRecords]) {
+      record.ended = true;
+      this.removeAudioRecord(record, true);
+    }
+    this.audioRecords.clear();
+    this.music = null;
+  }
+
+  pauseAudio() {
+    this.audioPaused = true;
+    for (const record of this.audioRecords) {
+      if (record.ended) continue;
+      record.pausedByPlayer = true;
+      try {
+        record.audio.pause();
+      } catch (err) {
+        // ignore
+      }
+    }
+  }
+
+  resumeAudio() {
+    this.audioPaused = false;
+    for (const record of [...this.audioRecords]) {
+      if (!record.pausedByPlayer) continue;
+      record.pausedByPlayer = false;
+      if (record.ended) continue;
+      this.startAudioPlayback(record);
+    }
+  }
+
+  clearAudioPause() {
+    this.audioPaused = false;
+    for (const record of this.audioRecords) {
+      record.pausedByPlayer = false;
+    }
   }
 
   // ---- 序列帧精灵 ----
@@ -564,6 +743,12 @@ class MovieRuntime {
     return records.length;
   }
 
+  removeElementsById(id) {
+    const imageCount = this.removeImagesById(id);
+    const audioCount = this.removeAudiosById(id);
+    return imageCount + audioCount;
+  }
+
   hideImage(record) {
     if (!record) return;
     if (this.images.delete(record)) {
@@ -587,6 +772,11 @@ class MovieRuntime {
       this.images.clear();
       this.scheduleRender();
     }
+  }
+
+  clearElements() {
+    this.clearImages();
+    this.clearAudios();
   }
 }
 

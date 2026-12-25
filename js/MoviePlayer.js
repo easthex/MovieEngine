@@ -74,6 +74,9 @@ export class MoviePlayer {
     } else {
       this.currentMovie = movie;
     }
+    if (this.paused && this.runtime && typeof this.runtime.resumeAudio === 'function') {
+      this.runtime.resumeAudio();
+    }
     this.paused = false;
     if (!this.running) this.start();
     return true;
@@ -136,6 +139,13 @@ export class MoviePlayer {
   }
 
   update(elapse) {
+    if (this.paused) return;
+
+    // 检查音频 end 限制（即使 action 已完成，音频记录仍在运行时中）
+    if (this.runtime && typeof this.runtime.updateAudios === 'function') {
+      this.runtime.updateAudios();
+    }
+
     // 并发 movie
     for (let i = 0; i < this.concurrentMovies.length;) {
       const movie = this.concurrentMovies[i];
@@ -146,8 +156,6 @@ export class MoviePlayer {
         this.concurrentMovies.splice(i, 1);
       }
     }
-
-    if (this.paused) return;
 
     // 推进序列帧精灵动画（与 action 是否已完成无关，停在最后一帧的非循环精灵会自动停下）
     if (this.runtime && typeof this.runtime.updateSprites === 'function') {
@@ -200,12 +208,19 @@ export class MoviePlayer {
   }
 
   pause() {
+    if (this.paused) return;
     this.paused = true;
+    if (this.runtime && typeof this.runtime.pauseAudio === 'function') {
+      this.runtime.pauseAudio();
+    }
   }
 
   resume() {
     this.paused = false;
     this.lastTime = performance.now();
+    if (this.runtime && typeof this.runtime.resumeAudio === 'function') {
+      this.runtime.resumeAudio();
+    }
   }
 
   togglePause() {
@@ -230,13 +245,20 @@ export class MoviePlayer {
     this.waitingMovies = [];
     this.runtime.stopMusic();
     this.runtime.stopSounds();
+    if (typeof this.runtime.clearAudioPause === 'function') {
+      this.runtime.clearAudioPause();
+    }
   }
 
   // 对应 CEntityMovie::Reset
   reset() {
     this.stop();
     this.paused = false;
-    this.runtime.clearImages();
+    if (typeof this.runtime.clearElements === 'function') {
+      this.runtime.clearElements();
+    } else {
+      this.runtime.clearImages();
+    }
   }
 
   // 跳过当前 movie（下一个 update 时进入等待队列的下一个）

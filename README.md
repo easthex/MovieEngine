@@ -65,19 +65,20 @@ python -m http.server 8080
 - `js/MovieInfo.js`：对应 `CMovieInfo`，movie 顺序执行 clip，支持 `template` / `loop`
 - `js/MovieClip.js`：对应 `CMovieClip`，clip 并发执行 action
 - `js/MovieAction.js`：对应 `CMovieAction` 基类
-- `js/MovieActionSound.js`：音效 action
-- `js/MovieActionMusic.js`：音乐 action
+- `js/MovieActionSound.js`：音效 action（支持 begin / end / duration）
+- `js/MovieActionMusic.js`：音乐 action（支持 begin / end / duration / loop）
 - `js/MovieActionImage.js`：图片 action
 - `js/MovieActionSprite.js`：序列帧精灵 action（动画 / 朝向翻转 / 命中帧）
 - `js/SpriteDef.js`：解析序列帧描述 XML（`<sprite>` / `<animation>` / `<frame>`）
 - `js/MovieActionChoice.js`：选择跳转 action（option 可指定 movie 或 clip，movie 优先）
 - `js/MovieActionMove.js`：移动指定 id 的场景元素（支持 duration 动画）
-- `js/MovieActionRemove.js`：删除指定 id 的场景元素
-- `js/MovieActionClear.js`：清空舞台上所有图片 / 精灵对象
+- `js/MovieActionRemove.js`：删除指定 id 的场景元素（图片 / 精灵 / 音乐 / 音效）
+- `js/MovieActionClear.js`：清空舞台上所有图片 / 精灵 / 音乐 / 音效对象
 - `js/MovieLoader.js`：加载 movie XML、模板和 choice 跳转目标 movie，维护缓存
 - `js/MoviePlayer.js`：对应 `CEntityMovie`，管理当前 / 等待 / 并发 movie
 - `js/MovieRuntime.js`：音频、场景、Canvas 图片 / 精灵绘制等运行时能力（舞台逻辑分辨率 960×540）
 - `js/MoviePreloader.js`：收集并预加载 XML 中引用的图片 / 精灵 / 音频资源，提供进度回调
+- `js/MovieRecorder.js`：将舞台画面与音频实时录制为视频（WebM / MP4）
 - `js/edit.js`：编辑页交互入口
 - `js/sprite.js`：序列帧调试页交互入口
 - `js/play.js`：全屏播放页入口
@@ -113,6 +114,40 @@ python -m http.server 8080
 ```
 
 `image` 的 `duration > 0` 时显示指定秒数后移除；缺省或为 0 时图片保持显示，直到 movie 结束或停止时统一清除。图片通过 Canvas 2D 绘制，XML 中的 `x`、`y`、`width`、`height` 使用 960×540 逻辑坐标，舞台会随页面宽度等比缩放。
+
+## 音频
+
+`<music>` 和 `<sound>` 与图片 / 精灵一样纳入场景元素管理：
+
+```xml
+<clip>
+  <!-- 播放音频 2~5 秒（绝对秒数），不阻塞 clip -->
+  <music id="bgm" src="assets/music.wav" begin="2" end="5"/>
+  <sound id="hit" src="assets/sound.wav"/>
+</clip>
+<clip delay="3">
+  <remove id="bgm"/>
+</clip>
+<clip delay="5">
+  <clear/>
+</clip>
+```
+
+- `begin` / `end`：音频播放区间，`begin` 为起始秒数，`end` 为绝对结束秒数（不是持续长度）；`end` 缺省或为 0 表示不限制
+- `duration`：action 生命周期，`> 0` 时等待指定秒数后停止移除并完成（会阻塞 clip）；缺省或为 0 时启动后立即完成，不阻塞 clip
+- 音频会在 `end`、`duration` 到期、自然结束、`remove`、`clear` 或 movie 停止中最先发生的时刻停止
+- `loop`（仅 music）：是否循环播放；指定 `end` 时按 `end` 硬结束，不循环
+- `id`：可供 `remove` 删除；`clear` 会同时清空图片、精灵、音乐和音效
+- 暂停时音乐和音效会一起暂停，继续播放时从暂停位置恢复
+
+## 生成视频
+
+`edit.html` 控制面板中的“生成视频”按钮会从头播放当前选中的 movie，并实时录制舞台画面与音频，播放完成后自动下载视频文件。
+
+- 输出分辨率为舞台逻辑分辨率 960×540，帧率 30fps
+- 文件格式取决于浏览器 `MediaRecorder` 支持：Chrome / Edge 通常为 WebM（VP9/VP8 + Opus），Safari 可能为 MP4
+- 录制期间“停止”按钮会变为“取消生成”，可中止录制
+- 依赖浏览器 `MediaRecorder` 与 `canvas.captureStream`；不支持的浏览器会禁用按钮并给出日志提示
 
 ## 序列帧精灵
 

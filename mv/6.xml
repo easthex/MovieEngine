@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="6" desc="序列帧精灵：wait / walk / run / attack / hurt / weak / cast / dead">
   <clip>
+    <music src="assets/honglan.mp3?v=20261224143809" loop="true" begin="26.5" end="35"/>
+  </clip>
+  <clip>
     <sprite id="hero" src="assets/sprite_demo.xml?v=20261224143809" x="360" y="440" animation="wait"/>
   </clip>
   <clip delay="1.2">
@@ -25,5 +28,11 @@
   </clip>
   <clip delay="0.4">
     <sprite id="hero1" src="assets/sprite_wuchang.xml?v=20261224143809" x="420" y="440" animation="dead"/>
+  </clip>
+  <clip>
+    <music src="assets/honglan.mp3?v=20261224143809" loop="true" begin="43" end="50"/>
+  </clip>
+  <clip delay="15">
+    <clear/>  
   </clip>
 </movie>
