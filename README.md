@@ -134,7 +134,7 @@ python -m http.server 8080
 - `scale`：缩放倍数，缺省 1
 - `loop`：覆盖动画 XML 里的 `loop` 设置
 - `duration`：播放时长（秒）；`> 0` 时到期移除并完成；缺省或 0 时，循环动画持续播放（action 立即完成，元素保留），非循环动画播放一遍后停在最后一帧并完成
-- `delay`、`id`：同其他 action；`id` 可用于 `move` / `remove`
+- `delay`、`id`：同其他 action；`id` 可用于 `move` / `remove`。未指定 `id` 时自动生成不重复的随机 id；指定相同 `id` 且该元素仍在场上时，不重复创建，而是原地更新（替换）已有元素
 
 `assets/sprite_wuchang.xml` 的结构：
 

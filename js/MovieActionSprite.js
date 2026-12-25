@@ -100,6 +100,7 @@ export class MovieActionSprite extends MovieAction {
     const owner = this.clip && this.clip.movie ? this.clip.movie : null;
     const options = {
       id: this.id,
+      action: this,
       src: this.src,
       def,
       x: this.x,
@@ -146,7 +147,10 @@ export class MovieActionSprite extends MovieAction {
 
   removeElement() {
     if (this.element) {
-      movieRuntime.hideImage(this.element);
+      // 同 id 已被后续 action 替换时，不能误删新的元素记录。
+      if (this.element.action === this) {
+        movieRuntime.hideImage(this.element);
+      }
       this.element = null;
     }
   }

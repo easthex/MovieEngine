@@ -18,7 +18,8 @@ export class MovieActionMove extends MovieAction {
     this.moves = [];
 
     if (xmlNode) {
-      this.targetId = readXmlString(xmlNode, 'target', '') || this.id;
+      // 只把显式指定的 id 当作 target 回退值，自动生成的 id 不能作为目标元素。
+      this.targetId = readXmlString(xmlNode, 'target', '') || readXmlString(xmlNode, 'id', '');
       this.x = readXmlFloat(xmlNode, 'x', NaN);
       this.y = readXmlFloat(xmlNode, 'y', NaN);
       this.duration = readXmlFloat(xmlNode, 'duration', 0);

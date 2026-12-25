@@ -324,13 +324,24 @@ class MovieRuntime {
     return task;
   }
 
-  // 创建一个精灵记录。x/y 为锚点（脚底中心）在舞台上的逻辑坐标。
+  // 创建一个精灵记录；若同 id 元素已在场上，则原地更新（替换）该记录。
+  // x/y 为锚点（脚底中心）在舞台上的逻辑坐标。
   showSprite(options = {}, owner = null) {
     const def = options.def || this.getSpriteDef(options.src);
     if (!def) return null;
+    const id = options.id != null ? String(options.id) : '';
+    if (id) {
+      const existing = this.findImagesById(id);
+      if (existing.length > 0) {
+        const record = existing[0];
+        for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
+        return this.updateSpriteRecord(record, options, def, owner);
+      }
+    }
     const record = {
       kind: 'sprite',
-      id: options.id || '',
+      id,
+      action: options.action || null,
       src: options.src || def.src,
       def,
       image: this.loadImage(def.textureSrc),
@@ -350,6 +361,34 @@ class MovieRuntime {
       owner,
     };
     this.images.add(record);
+    this.setSpriteAnimation(record, options.animation || def.defaultAnimation, options);
+    this.scheduleRender();
+    return record;
+  }
+
+  updateSpriteRecord(record, options, def, owner) {
+    record.kind = 'sprite';
+    record.id = options.id != null ? String(options.id) : '';
+    record.action = options.action || null;
+    record.src = options.src || def.src;
+    record.def = def;
+    record.image = this.loadImage(def.textureSrc);
+    record.x = options.x || 0;
+    record.y = options.y || 0;
+    record.scale = options.scale > 0 ? options.scale : 1;
+    record.flipX = !!options.flipX;
+    record.animation = '';
+    record.frames = [];
+    record.fps = 12;
+    record.loop = false;
+    record.frameIndex = 0;
+    record.frameTime = 0;
+    record.hitFrame = -1;
+    record.hitFired = false;
+    record.finished = false;
+    record.owner = owner;
+    delete record.width;
+    delete record.height;
     this.setSpriteAnimation(record, options.animation || def.defaultAnimation, options);
     this.scheduleRender();
     return record;
@@ -444,9 +483,21 @@ class MovieRuntime {
 
   // ---- 图片（Canvas 绘制） ----
   // 返回图片记录对象，供 MovieActionImage 后续移除使用。
+  // 若同 id 元素已在场上，则原地更新（替换）该记录。
   showImage(options, owner = null) {
+    const id = options.id != null ? String(options.id) : '';
+    if (id) {
+      const existing = this.findImagesById(id);
+      if (existing.length > 0) {
+        const record = existing[0];
+        for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
+        return this.updateImageRecord(record, options, owner);
+      }
+    }
     const record = {
-      id: options.id || '',
+      kind: 'image',
+      id,
+      action: options.action || null,
       src: options.src,
       image: this.loadImage(options.src),
       x: options.x || 0,
@@ -456,6 +507,27 @@ class MovieRuntime {
       owner,
     };
     this.images.add(record);
+    this.scheduleRender();
+    return record;
+  }
+
+  updateImageRecord(record, options, owner) {
+    record.kind = 'image';
+    record.id = options.id != null ? String(options.id) : '';
+    record.action = options.action || null;
+    record.src = options.src;
+    record.image = this.loadImage(options.src);
+    record.x = options.x || 0;
+    record.y = options.y || 0;
+    record.width = options.width || 0;
+    record.height = options.height || 0;
+    record.owner = owner;
+    record.def = null;
+    record.frames = [];
+    record.animation = '';
+    record.loop = false;
+    record.finished = true;
+    record.hitFired = false;
     this.scheduleRender();
     return record;
   }

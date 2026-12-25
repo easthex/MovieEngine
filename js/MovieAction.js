@@ -9,10 +9,26 @@ export const MatchHost = {
   Target: 2,
 };
 
+// 自动生成的 action id：随机后缀 + 递增序号，保证本次会话内不重复。
+let autoIdSeq = 0;
+const issuedActionIds = new Set();
+
+export function generateActionId(prefix = 'action') {
+  let id = '';
+  do {
+    autoIdSeq += 1;
+    const rand = Math.random().toString(36).slice(2, 8);
+    id = `${prefix || 'action'}_${rand}_${autoIdSeq.toString(36)}`;
+  } while (issuedActionIds.has(id));
+  issuedActionIds.add(id);
+  return id;
+}
+
 export class MovieAction extends MovieItem {
   constructor(xmlNode = null) {
     super();
     this.id = '';
+    this.autoId = false;
     this.matchHost = MatchHost.None;
     this.matchVar = '';
     this.clip = null;
@@ -26,6 +42,12 @@ export class MovieAction extends MovieItem {
       else if (matchHostName === 'Target') this.matchHost = MatchHost.Target;
       else this.matchHost = MatchHost.None;
       this.matchVar = readXmlString(xmlNode, 'match-var', '');
+    }
+    if (!this.id) {
+      this.id = generateActionId(this.nodeType());
+      this.autoId = true;
+    } else {
+      issuedActionIds.add(this.id);
     }
   }
 
@@ -46,7 +68,12 @@ export class MovieAction extends MovieItem {
   clone() {
     const action = this.onClone();
     if (action) {
-      action.id = this.id;
+      if (this.autoId) {
+        action.id = generateActionId(action.nodeType());
+      } else {
+        action.id = this.id;
+      }
+      action.autoId = this.autoId;
       action.delay = this.delay;
       action.matchHost = this.matchHost;
       action.matchVar = this.matchVar;
@@ -113,7 +140,7 @@ export class MovieAction extends MovieItem {
   }
 
   appendDelayText(text) {
-    if (this.id) text += ` id="${this.id}"`;
+    if (this.id && !this.autoId) text += ` id="${this.id}"`;
     if (this.delay) text += ` delay="${formatFloat(this.delay)}"`;
     return text;
   }
