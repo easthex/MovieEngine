@@ -573,3 +573,172 @@ input[type="file"] {
   font-size: 12px;
   color: #7f8a9a;
 }
+
+/* ===== 序列帧精灵调试页 ===== */
+.sprite-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 430px;
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 980px) {
+  .sprite-main {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sprite-stage[data-bg="checker"] {
+  background-color: #232830;
+  background-image:
+    linear-gradient(45deg, #2e3540 25%, transparent 25%, transparent 75%, #2e3540 75%),
+    linear-gradient(45deg, #2e3540 25%, transparent 25%, transparent 75%, #2e3540 75%);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+.sprite-stage[data-bg="dark"] {
+  background: radial-gradient(circle at 50% 40%, #2b3444 0%, #10131a 70%);
+}
+
+.sprite-stage[data-bg="light"] {
+  background: #e9edf3;
+}
+
+.sprite-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.frame-strip-wrap {
+  margin-top: 12px;
+}
+
+.frame-strip-title {
+  font-size: 12px;
+  color: #9aa4b2;
+  margin-bottom: 6px;
+}
+
+#frame-strip {
+  display: block;
+  cursor: pointer;
+  border: 1px solid #2a303b;
+  border-radius: 6px;
+  max-width: 100%;
+}
+
+.sprite-main input[type="text"] {
+  flex: 1;
+  min-width: 180px;
+  font-family: inherit;
+  font-size: 13px;
+  color: #e6e9ef;
+  background: #252b36;
+  border: 1px solid #3a4353;
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+
+.sprite-status {
+  font-size: 12px;
+  line-height: 1.8;
+  color: #a8b2c1;
+  background: #171b22;
+  border: 1px solid #2a303b;
+  border-radius: 6px;
+  padding: 8px 10px;
+  word-break: break-all;
+}
+
+.state-value {
+  color: #e6e9ef;
+}
+
+.anim-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+.anim-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.anim-btn.active {
+  border-color: #4da3ff;
+  background: #223247;
+}
+
+.anim-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.anim-meta {
+  font-size: 11px;
+  color: #8e99a8;
+}
+
+.sprite-main .row label.check-label {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #cdd5e0;
+}
+
+.sprite-main .row select {
+  flex: 0 1 auto;
+  min-width: 120px;
+}
+
+.slider-row input[type="range"] {
+  flex: 1;
+}
+
+.sprite-main .row label span {
+  color: #e6e9ef;
+}
+
+.hit-flag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #232a34;
+  color: #8e99a8;
+  font-size: 11px;
+}
+
+.hit-flag.on {
+  background: #3d2c10;
+  color: #ffb648;
+}
+
+.log-line.ok {
+  color: #7fd6a8;
+}
+
+.log-line.error {
+  color: #ff8a8a;
+}
+
+.log-line.hit {
+  color: #ffb648;
+}
+
+#sprite-select {
+  flex: 1;
+  min-width: 180px;
+}

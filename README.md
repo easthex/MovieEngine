@@ -51,12 +51,14 @@ python -m http.server 8080
 
 - `index.html`：首页介绍
 - `edit.html`：编辑器 / 调试页，选择 movie 后预加载资源并显示进度条，加载完成后播放按钮才可用
+- `sprite.html`：序列帧精灵调试页，从下拉列表选择序列帧 XML（自动扫描 assets/*.xml），预加载序列帧与贴图后逐个播放全部动作，支持翻转、缩放、调速、逐帧步进、帧条点击跳转和命中帧日志（支持 `?src=...&anim=attack` 参数）
 - `play.html?mv=1`：全屏播放页，`mv=1` 对应 `mv/1.xml`，预加载资源并显示进度条，加载完成后自动播放
 
 ## 目录结构
 
 - `index.html`：首页介绍
 - `edit.html`：编辑器页面
+- `sprite.html`：序列帧精灵调试页面
 - `play.html`：全屏播放页面
 - `css/style.css`：页面样式
 - `js/MovieNode.js`：对应 `CMovieNode` / `CMovieItem`，以及 XML 读取工具
@@ -76,6 +78,7 @@ python -m http.server 8080
 - `js/MovieRuntime.js`：音频、场景、Canvas 图片 / 精灵绘制等运行时能力（舞台逻辑分辨率 960×540）
 - `js/MoviePreloader.js`：收集并预加载 XML 中引用的图片 / 精灵 / 音频资源，提供进度回调
 - `js/edit.js`：编辑页交互入口
+- `js/sprite.js`：序列帧调试页交互入口
 - `js/play.js`：全屏播放页入口
 - `mv/movie.xsd`：movie XML schema，根节点为 `<movie>`
 - `mv/1.xml`、`mv/2.xml`、`mv/3.xml`：示例 movie（每个文件一个 movie）
@@ -85,6 +88,7 @@ python -m http.server 8080
 - `mv/movies.json`：页面 movie 列表
 - `assets/`：示例图片和音频
 - `assets/sprite_wuchang.png`、`assets/sprite_wuchang.xml`：Q 版角色「无常」序列帧贴图与描述
+- `assets/sprites.json`：序列帧 XML 列表（静态部署时的回退清单，调试页优先使用 `api/sprites` 和目录列表）
 - `scripts/gen-sprite-wuchang.js`：生成上述序列帧贴图 / 描述的脚本（程序化矢量绘制 + 无头浏览器栅格化）
 
 ## movie XML 示例

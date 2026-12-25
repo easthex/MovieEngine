@@ -71,6 +71,39 @@ function listMovies() {
   return movies;
 }
 
+
+function readSpriteMeta(fileName) {
+  const filePath = path.join(ROOT, "assets", fileName);
+  let attrs = "";
+  try {
+    const text = fs.readFileSync(filePath, "utf8");
+    const match = /<sprite\b([^>]*)>/i.exec(text);
+    if (match) attrs = match[1];
+  } catch (err) {
+    // ignore
+  }
+  const getAttr = (name) => {
+    const reg = new RegExp(`${name}\\s*=\\s*["']([^"']*)["']`, "i");
+    const m = reg.exec(attrs);
+    return m ? m[1] : "";
+  };
+  const name = getAttr("name") || path.basename(fileName, path.extname(fileName));
+  return { file: `assets/${fileName}`, name };
+}
+
+function listSprites() {
+  const assetsDir = path.join(ROOT, "assets");
+  let files = [];
+  try {
+    files = fs.readdirSync(assetsDir)
+      .filter((name) => name.toLowerCase().endsWith(".xml"))
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" }));
+  } catch (err) {
+    console.error("[server] 读取 assets 目录失败:", err.message);
+  }
+  return files.map(readSpriteMeta);
+}
+
 function sendJson(res, status, data) {
   const body = JSON.stringify(data, null, 2);
   res.writeHead(status, {
@@ -111,6 +144,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (urlPath === '/api/sprites') {
+    sendJson(res, 200, listSprites());
+    return;
+  }
+
   if (urlPath === '/') {
     urlPath = '/index.html';
   }
@@ -131,6 +169,17 @@ const server = http.createServer((req, res) => {
       .join('<br>');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(`<!DOCTYPE html><meta charset="utf-8"><title>mv</title>${links}`);
+    return;
+  }
+
+  // 如果请求的是 assets/ 目录，返回序列帧 XML 列表（方便调试页自动发现）
+  if (urlPath === "/assets/" || urlPath === "/assets") {
+    const sprites = listSprites();
+    const links = sprites
+      .map((s) => `<a href="${encodeURI(s.file)}">${s.file}</a>`)
+      .join("<br>");
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(`<!DOCTYPE html><meta charset="utf-8"><title>assets</title>${links}`);
     return;
   }
 

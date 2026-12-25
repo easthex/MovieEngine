@@ -1022,6 +1022,12 @@ function verifySheet(file, actions) {
 }
 
 function main() {
+  if (fs.existsSync(OUT_PNG) && !process.argv.includes('--force')) {
+    console.error('assets/sprite_wuchang.png 已存在（可能是手工修复/替换过的美术资源）。');
+    console.error('如需用程序化绘制的占位图覆盖，请加参数：node scripts/gen-sprite-wuchang.js --force');
+    process.exitCode = 1;
+    return;
+  }
   const actions = buildActions();
   const { svg, sheetW, sheetH, rows, total } = buildSheetSvg(actions);
   fs.mkdirSync(path.dirname(OUT_PNG), { recursive: true });

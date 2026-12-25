@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>序列帧精灵调试 - MovieEngine</title>
+  <link rel="stylesheet" href="css/style.css?v=20261224143809">
+  <script>
+    window.__cssReady = new Promise(function (resolve) {
+      var link = document.querySelector("link[rel=\"stylesheet\"]");
+      if (!link) { resolve(true); return; }
+      if (link.sheet) { resolve(true); return; }
+      var done = false;
+      function finish(ok) { if (done) return; done = true; resolve(ok); }
+      link.addEventListener("load", function () { finish(true); });
+      link.addEventListener("error", function () { finish(false); });
+      setTimeout(function () { finish(false); }, 8000);
+    });
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>序列帧精灵调试</h1>
+      <div class="header-right">
+        <a class="nav-link" href="index.html?v=20261224143809">首页</a>
+        <a class="nav-link" href="edit.html?v=20261224143809">编辑器</a>
+        <a class="nav-link" href="play.html?mv=6&v=20261224143809" target="_blank">全屏播放示例</a>
+        <div class="status" id="status">当前精灵: 无</div>
+      </div>
+    </header>
+
+    <main class="sprite-main">
+      <section class="stage-panel">
+        <div class="stage sprite-stage" id="sprite-stage" data-bg="checker">
+          <div class="stage-hint" id="stage-hint">选择动作后在此预览（960×540 逻辑分辨率）</div>
+          <canvas id="stage-canvas" class="sprite-canvas" width="960" height="540"></canvas>
+        </div>
+        <div class="frame-strip-wrap">
+          <div class="frame-strip-title">当前动作帧序列（点击跳转到指定帧）</div>
+          <canvas id="frame-strip" width="300" height="90"></canvas>
+        </div>
+      </section>
+
+      <section class="control-panel">
+        <div class="row">
+          <label for="sprite-select">选择精灵</label>
+          <select id="sprite-select"></select>
+          <button id="refresh-btn" type="button">刷新列表</button>
+        </div>
+
+        <div class="progress-row">
+          <div class="progress"><div class="progress-bar" id="progress-bar"></div></div>
+          <span class="progress-text" id="progress-text">0%</span>
+        </div>
+
+        <div class="sprite-status" id="sprite-info">尚未加载序列帧。</div>
+
+        <div class="row">
+          <label>动作</label>
+          <div class="anim-list" id="anim-list"></div>
+        </div>
+
+        <div class="row buttons">
+          <button id="play-btn" type="button" class="primary">暂停</button>
+          <button id="replay-btn" type="button">重播</button>
+          <button id="prev-frame-btn" type="button">上一帧</button>
+          <button id="next-frame-btn" type="button">下一帧</button>
+        </div>
+
+        <div class="row">
+          <label>播放选项</label>
+          <label class="check-label"><input id="loop-check" type="checkbox"> 循环</label>
+          <label class="check-label"><input id="flip-check" type="checkbox"> 面朝左（翻转）</label>
+          <select id="bg-select">
+            <option value="checker">棋盘背景</option>
+            <option value="dark">深色背景</option>
+            <option value="light">浅色背景</option>
+          </select>
+        </div>
+
+        <div class="row slider-row">
+          <label for="speed-range">速度 <span id="speed-val">1.00x</span></label>
+          <input id="speed-range" type="range" min="0.1" max="2" step="0.05" value="1">
+        </div>
+        <div class="row slider-row">
+          <label for="scale-range">缩放 <span id="scale-val">1.6</span></label>
+          <input id="scale-range" type="range" min="0.4" max="3" step="0.1" value="1.6">
+        </div>
+
+        <div class="sprite-status" id="state-box">
+          动作: <span class="state-value" id="status-anim">-</span> ·
+          帧: <span class="state-value" id="status-frame">-</span> ·
+          fps: <span class="state-value" id="status-fps">-</span> ·
+          循环: <span class="state-value" id="status-loop">-</span> ·
+          命中帧: <span class="state-value" id="status-hit">-</span> ·
+          状态: <span class="state-value" id="status-state">-</span>
+          <span class="hit-flag" id="hit-flag">命中帧未触发</span>
+        </div>
+
+        <div class="log-title">日志</div>
+        <div class="log" id="log"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('status').textContent = '错误：请通过本地 HTTP 服务打开页面，不能直接双击 sprite.html';
+      var logEl = document.getElementById('log');
+      if (logEl) {
+        var line = document.createElement('div');
+        line.className = 'log-line';
+        line.style.color = '#ff8a8a';
+        line.textContent = '当前以 file:// 方式打开，浏览器会阻止 ES Module 和 fetch。请在项目目录执行 node server.js，然后访问 http://localhost:8080/sprite.html';
+        logEl.appendChild(line);
+      }
+    }
+  </script>
+  <script type="module" src="js/sprite.js?v=20261224143809"></script>
+</body>
+</html>

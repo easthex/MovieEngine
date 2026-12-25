@@ -30,6 +30,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn primary" href="edit.html?v=20261224143809">进入编辑器</a>
+        <a class="btn" href="sprite.html?v=20261224143809">序列帧精灵调试</a>
         <a class="btn" href="play.html?mv=1&v=20261224143809">全屏播放示例 1</a>
         <a class="btn" href="play.html?mv=2&v=20261224143809">全屏播放示例 2</a>
       </div>
@@ -58,6 +59,7 @@
       <h2>页面入口</h2>
       <ul class="entry-list">
         <li><code>edit.html</code>：选择 / 加载 movie，预加载资源后播放，带日志与调试控制。</li>
+        <li><code>sprite.html</code>：序列帧精灵调试页，预加载序列帧 XML 和贴图后逐个播放全部动作，支持朝向翻转、缩放、调速、逐帧步进与命中帧日志。</li>
         <li><code>play.html?mv=1</code>：从 URL query 读取 movie 编号，全屏自动播放。</li>
         <li><code>mv/movie.xsd</code>：movie XML 定义，根节点为 <code>&lt;movie&gt;</code>，每个文件一个 movie。</li>
         <li><code>mv/*.xml</code>：示例 movie 文件，例如 <code>1.xml</code>、<code>2.xml</code>、<code>3.xml</code>。</li>
