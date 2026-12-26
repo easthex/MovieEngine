@@ -3,13 +3,13 @@
 // option 支持 movie / clip：movie 和 clip 同时存在时优先执行 movie。
 // 支持子节点 <tween> 或 effect 属性做入场缓动。
 
-import { MovieActionVisual } from './MovieActionVisual.js?v=20261226131554';
-import { xmlChildren, xmlLocalName, readXmlString, formatFloat } from './MovieNode.js?v=20261226131554';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261226131659';
+import { xmlChildren, xmlLocalName, readXmlString, formatFloat } from './MovieNode.js?v=20261226131659';
 import {
   createTweenDescriptorFromAttrs,
   tweenDescriptorToXml,
-} from './MovieTween.js?v=20261226131554';
-import { movieRuntime } from './MovieRuntime.js?v=20261226131554';
+} from './MovieTween.js?v=20261226131659';
+import { movieRuntime } from './MovieRuntime.js?v=20261226131659';
 
 function escapeXmlAttr(value) {
   return String(value)
