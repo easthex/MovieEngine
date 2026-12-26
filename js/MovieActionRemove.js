@@ -1,5 +1,5 @@
 // MovieActionRemove.js
-// 删除指定 id 的场景元素（图片 / 精灵 / 音乐 / 音效）。
+// 删除指定 id 的场景元素（图片 / 文本 / 精灵 / 音乐 / 音效）。
 // 属性：target（或直接用 id）、delay。
 
 import { MovieAction } from './MovieAction.js?v=20261226090406';

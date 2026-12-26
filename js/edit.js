@@ -319,6 +319,8 @@ function updateObjectInspector() {
       detail = `动画 ${record.animation || '-'} 帧 ${frame} | x=${formatInspectorNumber(record.x)} y=${formatInspectorNumber(record.y)} | scale=${formatInspectorNumber(record.scale)}`;
     } else if (record.kind === 'choice') {
       detail = `文本 ${record.text || '-'} | 选项 ${record.options ? record.options.length : 0} | opacity=${formatInspectorNumber(record.opacity)} scale=${formatInspectorNumber(record.scale)}`;
+    } else if (record.kind === 'text') {
+      detail = `文本 ${record.text || '-'} | x=${formatInspectorNumber(record.x)} y=${formatInspectorNumber(record.y)} | size=${formatInspectorNumber(record.size)} color=${record.color || '-'}`;
     } else {
       const width = record.width > 0 ? record.width : (record.image && record.image.naturalWidth) || 0;
       const height = record.height > 0 ? record.height : (record.image && record.image.naturalHeight) || 0;

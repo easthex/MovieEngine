@@ -16,6 +16,7 @@ import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
 import { MovieActionSound } from './MovieActionSound.js?v=20261226090406';
 import { MovieActionMusic } from './MovieActionMusic.js?v=20261226090406';
 import { MovieActionImage } from './MovieActionImage.js?v=20261226090406';
+import { MovieActionText } from './MovieActionText.js?v=20261226090406';
 import { MovieActionChoice } from './MovieActionChoice.js?v=20261226090406';
 import { MovieActionMove } from './MovieActionMove.js?v=20261226090406';
 import { MovieActionRemove } from './MovieActionRemove.js?v=20261226090406';
@@ -61,6 +62,8 @@ export class MovieClip extends MovieItem {
         return new MovieActionMusic(xmlNode);
       case 'image':
         return new MovieActionImage(xmlNode);
+      case 'text':
+        return new MovieActionText(xmlNode);
       case 'choice':
         return new MovieActionChoice(xmlNode);
       case 'move':

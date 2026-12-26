@@ -71,6 +71,7 @@ python -m http.server 8080
 - `js/MovieTween.js`：Tween 成员类（不是 action，负责单属性插值）
 - `js/MovieActionVisual.js`：可视化组件 action 公共基类（mode、子节点 tween）
 - `js/MovieActionImage.js`：图片 action（支持子节点 tween、mode、变换属性）
+- `js/MovieActionText.js`：Canvas 文本 action（支持子节点 tween、mode、font / size / color 等文本属性）
 - `js/MovieActionSprite.js`：序列帧精灵 action（动画 / 朝向翻转 / 命中帧 / 子节点 tween）
 - `js/SpriteDef.js`：解析序列帧描述 XML（`<sprite>` / `<animation>` / `<frame>`）
 - `js/MovieActionChoice.js`：Canvas 内绘制的选择弹层 action（支持子节点 tween / effect，option 可指定 movie 或 clip）
@@ -121,9 +122,27 @@ python -m http.server 8080
 
 `image` 的 `duration > 0` 时显示指定秒数后移除；缺省或为 0 时图片保持显示，有子节点 `<tween>` 时等待 tween 完成，否则立即完成。图片通过 Canvas 2D 绘制，XML 中的 `x`、`y`、`width`、`height` 使用 960×540 逻辑坐标，舞台会随页面宽度等比缩放。
 
+`text` 同样通过 Canvas 2D 绘制并纳入场景元素管理：
+
+```xml
+<text id="label" text="story0002.png" x="24" y="496"
+      font="Microsoft YaHei" size="28" color="#ffffff" duration="5">
+  <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+</text>
+```
+
+- `text`：显示文本，支持 `\n` 换行；`mode="update"` 更新已有元素时可省略
+- `x` / `y`：文本锚点坐标，默认 `align="left"`、`baseline="top"` 时为左上角
+- `font` / `size` / `color`：字体族、字号（像素）、颜色，默认字号 24、颜色 `#ffffff`
+- `stroke-color` / `stroke-width` / `stroke-opacity`：文字描边颜色、宽度、透明度，默认 `#000000` / `0` / `1`（宽度为 0 不描边）
+- `align`：`left` / `center` / `right`；`baseline`：`top` / `middle` / `bottom`
+- `width`：最大换行宽度，0 表示不自动换行；`lineHeight`：行高，缺省为 `size * 1.2`
+- `bold` / `italic`：是否加粗 / 斜体
+- 支持 `duration`、`mode`、`opacity`、`rotation`、`scale`、`offsetX`、`offsetY` 及子节点 `<tween>`
+
 ## Tween / 缓动 / 入场效果
 
-`image` / `sprite` / `choice` 支持子节点 `<tween>`，每个 `<tween>` 是 action 的成员对象（不是独立 action）：
+`image` / `text` / `sprite` / `choice` 支持子节点 `<tween>`，每个 `<tween>` 是 action 的成员对象（不是独立 action）：
 
 ```xml
 <image id="title" src="assets/logo.svg" x="240" y="60" width="480" height="120">
@@ -139,8 +158,8 @@ python -m http.server 8080
 - `property` / `from` / `to`：属性动画；`from` 缺省取启动时当前值，`to` 必填
 - `effect`：入场预设，支持 `fadeIn` / `flyIn` / `zoomIn` / `spinIn`
 - `duration` / `delay` / `easing`：每个子 tween 独立配置
-- 支持的属性：`x`、`y`、`width`、`height`、`opacity`、`rotation`（角度）、`scale`、`offsetX`、`offsetY`
-- `image` / `sprite` 支持 `mode="replace|update"`（默认 `replace`）：`replace` 完整替换未写属性回默认值；`update` 只覆盖显式写出的属性，未写属性保留当前值
+- 支持的属性：`x`、`y`、`width`、`height`、`size`、`strokeWidth`、`strokeOpacity`、`opacity`、`rotation`（角度）、`scale`、`offsetX`、`offsetY`
+- `image` / `text` / `sprite` 支持 `mode="replace|update"`（默认 `replace`）：`replace` 完整替换未写属性回默认值；`update` 只覆盖显式写出的属性，未写属性保留当前值
 - 同 id 再次声明会接管已有对象并停止旧 action 的 tween；`mode="update"` 不写子 tween 时表示停止旧 tween、保留当前属性
 - `move` 支持 `easing` 属性，例如 `<move target="ball" x="600" duration="2" easing="cubicInOut"/>`
 

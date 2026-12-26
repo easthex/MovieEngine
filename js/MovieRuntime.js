@@ -8,6 +8,25 @@ import { MovieClock } from './MovieClock.js?v=20261226090406';
 const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const DEFAULT_MUSIC_CROSSFADE = 0.025; // 背景音乐切换默认 25ms 交叉淡化
+const DEFAULT_TEXT_FONT = '"Microsoft YaHei", "Segoe UI", Arial, sans-serif';
+const DEFAULT_TEXT_SIZE = 24;
+const DEFAULT_TEXT_COLOR = '#ffffff';
+
+function normalizeTextAlign(value) {
+  return value === 'center' || value === 'right' ? value : 'left';
+}
+
+function normalizeTextBaseline(value) {
+  return value === 'middle' || value === 'bottom' ? value : 'top';
+}
+
+function buildTextFont(record) {
+  const size = Number.isFinite(record.size) && record.size > 0 ? record.size : DEFAULT_TEXT_SIZE;
+  const family = record.font || DEFAULT_TEXT_FONT;
+  const style = record.italic ? 'italic ' : '';
+  const weight = record.bold ? 'bold ' : '';
+  return `${style}${weight}${size}px ${family}`;
+}
 
 function roundedRectPath(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -152,6 +171,10 @@ class MovieRuntime {
     ctx.globalAlpha = 1;
 
     for (const record of this.images) {
+      if (record.kind === 'text') {
+        this.drawTextRecord(ctx, record);
+        continue;
+      }
       const img = record.image;
       if (!img || !img.complete || img.naturalWidth <= 0 || img.naturalHeight <= 0) continue;
       if (record.kind === 'sprite') {
@@ -204,6 +227,59 @@ class MovieRuntime {
       frame.x, frame.y, frame.width, frame.height,
       -def.anchorX, -def.anchorY, frame.width, frame.height,
     );
+    ctx.restore();
+  }
+
+  drawTextRecord(ctx, record) {
+    const text = String(record.text || '');
+    if (!text) return;
+    const opacity = Number.isFinite(record.opacity) ? record.opacity : 1;
+    if (opacity <= 0) return;
+    const scale = Number.isFinite(record.scale) ? record.scale : 1;
+    const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
+    const offsetX = Number.isFinite(record.offsetX) ? record.offsetX : 0;
+    const offsetY = Number.isFinite(record.offsetY) ? record.offsetY : 0;
+    const x = Number.isFinite(record.x) ? record.x : 0;
+    const y = Number.isFinite(record.y) ? record.y : 0;
+    const size = Number.isFinite(record.size) && record.size > 0 ? record.size : DEFAULT_TEXT_SIZE;
+    const align = normalizeTextAlign(record.align);
+    const baseline = normalizeTextBaseline(record.baseline);
+    const lineHeight = Number.isFinite(record.lineHeight) && record.lineHeight > 0
+      ? record.lineHeight
+      : size * 1.2;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.translate(x + offsetX, y + offsetY);
+    if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+    if (scale !== 1) ctx.scale(scale, scale);
+    ctx.font = buildTextFont(record);
+    ctx.fillStyle = record.color || DEFAULT_TEXT_COLOR;
+    ctx.textAlign = align;
+    ctx.textBaseline = baseline;
+    const maxWidth = Number.isFinite(record.width) && record.width > 0 ? record.width : 0;
+    const lines = maxWidth > 0
+      ? wrapCanvasText(ctx, text, maxWidth)
+      : text.split('\n');
+    let startY = 0;
+    if (baseline === 'middle') startY = -((lines.length - 1) * lineHeight) / 2;
+    else if (baseline === 'bottom') startY = -(lines.length - 1) * lineHeight;
+    const baseAlpha = ctx.globalAlpha;
+    const strokeWidth = Number.isFinite(record.strokeWidth) ? record.strokeWidth : 0;
+    const strokeOpacity = Number.isFinite(record.strokeOpacity) ? record.strokeOpacity : 1;
+    const strokeColor = record.strokeColor || '#000000';
+    if (strokeWidth > 0 && strokeOpacity > 0) {
+      ctx.globalAlpha = baseAlpha * Math.max(0, Math.min(1, strokeOpacity));
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = strokeWidth;
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < lines.length; i++) {
+        ctx.strokeText(lines[i], 0, startY + i * lineHeight);
+      }
+      ctx.globalAlpha = baseAlpha;
+    }
+    for (let i = 0; i < lines.length; i++) {
+      ctx.fillText(lines[i], 0, startY + i * lineHeight);
+    }
     ctx.restore();
   }
 
@@ -1211,9 +1287,101 @@ class MovieRuntime {
     return record;
   }
 
+  // ---- 文本（Canvas 绘制） ----
+  createTextRecord(options, owner) {
+    const record = {
+      kind: 'text',
+      id: options.id != null ? String(options.id) : '',
+      action: options.action || null,
+      text: options.text != null ? String(options.text) : '',
+      x: Number.isFinite(options.x) ? options.x : 0,
+      y: Number.isFinite(options.y) ? options.y : 0,
+      font: options.font || DEFAULT_TEXT_FONT,
+      size: Number.isFinite(options.size) && options.size > 0 ? options.size : DEFAULT_TEXT_SIZE,
+      color: options.color || DEFAULT_TEXT_COLOR,
+      strokeColor: options.strokeColor || '#000000',
+      strokeWidth: Number.isFinite(options.strokeWidth) ? options.strokeWidth : 0,
+      strokeOpacity: Number.isFinite(options.strokeOpacity) ? options.strokeOpacity : 1,
+      align: normalizeTextAlign(options.align),
+      baseline: normalizeTextBaseline(options.baseline),
+      width: Number.isFinite(options.width) ? options.width : 0,
+      lineHeight: Number.isFinite(options.lineHeight) ? options.lineHeight : 0,
+      bold: !!options.bold,
+      italic: !!options.italic,
+      opacity: Number.isFinite(options.opacity) ? options.opacity : 1,
+      rotation: Number.isFinite(options.rotation) ? options.rotation : 0,
+      scale: Number.isFinite(options.scale) ? options.scale : 1,
+      offsetX: Number.isFinite(options.offsetX) ? options.offsetX : 0,
+      offsetY: Number.isFinite(options.offsetY) ? options.offsetY : 0,
+      owner,
+    };
+    this.images.add(record);
+    this.scheduleRender();
+    return record;
+  }
+
+  // 返回文本记录对象，供 MovieActionText 后续移除使用。
+  // 若同 id 元素已在场上，则按 mode 原地更新。
+  showText(options, owner = null) {
+    const id = options.id != null ? String(options.id) : '';
+    const provided = options.provided instanceof Set ? options.provided : null;
+    const partial = options.mode === 'update' && !!provided;
+    if (id) {
+      const existing = this.findImagesById(id);
+      if (existing.length > 0) {
+        const record = existing[0];
+        for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
+        if (partial && record.kind === 'text') {
+          return this.updateTextRecord(record, options, owner, true);
+        }
+        if (record.kind === 'text') {
+          return this.updateTextRecord(record, options, owner, false);
+        }
+        for (const extra of this.findImagesById(id)) this.images.delete(extra);
+      }
+    }
+    return this.createTextRecord(options, owner);
+  }
+
+  updateTextRecord(record, options, owner, partial = false) {
+    const provided = options.provided instanceof Set ? options.provided : null;
+    const has = (name) => !partial || !provided || provided.has(name);
+    if (!record) return null;
+    record.kind = 'text';
+    record.id = options.id != null ? String(options.id) : '';
+    record.action = options.action || null;
+    record.owner = owner;
+    if (has('text')) record.text = options.text != null ? String(options.text) : '';
+    if (has('font')) record.font = options.font || DEFAULT_TEXT_FONT;
+    if (has('size')) {
+      record.size = Number.isFinite(options.size) && options.size > 0 ? options.size : DEFAULT_TEXT_SIZE;
+    }
+    if (has('color')) record.color = options.color || DEFAULT_TEXT_COLOR;
+    if (has('stroke-color')) record.strokeColor = options.strokeColor || '#000000';
+    if (has('stroke-width')) record.strokeWidth = Number.isFinite(options.strokeWidth) ? options.strokeWidth : 0;
+    if (has('stroke-opacity')) {
+      record.strokeOpacity = Number.isFinite(options.strokeOpacity) ? options.strokeOpacity : 1;
+    }
+    if (has('align')) record.align = normalizeTextAlign(options.align);
+    if (has('baseline')) record.baseline = normalizeTextBaseline(options.baseline);
+    if (has('width')) record.width = Number.isFinite(options.width) ? options.width : 0;
+    if (has('lineHeight')) record.lineHeight = Number.isFinite(options.lineHeight) ? options.lineHeight : 0;
+    if (has('bold')) record.bold = !!options.bold;
+    if (has('italic')) record.italic = !!options.italic;
+    if (has('x')) record.x = Number.isFinite(options.x) ? options.x : 0;
+    if (has('y')) record.y = Number.isFinite(options.y) ? options.y : 0;
+    if (has('opacity')) record.opacity = Number.isFinite(options.opacity) ? options.opacity : 1;
+    if (has('rotation')) record.rotation = Number.isFinite(options.rotation) ? options.rotation : 0;
+    if (has('scale')) record.scale = Number.isFinite(options.scale) ? options.scale : 1;
+    if (has('offsetX')) record.offsetX = Number.isFinite(options.offsetX) ? options.offsetX : 0;
+    if (has('offsetY')) record.offsetY = Number.isFinite(options.offsetY) ? options.offsetY : 0;
+    this.scheduleRender();
+    return record;
+  }
+
   setElementProperty(record, property, value) {
     if (!record || !Number.isFinite(value)) return false;
-    const allowed = new Set(['x', 'y', 'width', 'height', 'opacity', 'rotation', 'scale', 'offsetX', 'offsetY']);
+    const allowed = new Set(['x', 'y', 'width', 'height', 'size', 'strokeWidth', 'strokeOpacity', 'opacity', 'rotation', 'scale', 'offsetX', 'offsetY']);
     if (!allowed.has(property)) return false;
     record[property] = value;
     this.scheduleRender();

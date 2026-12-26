@@ -4,94 +4,156 @@
     <music src="assets/chiqingzhong.mp3?v=20261226090406" begin="2" end="180" loop="true" crossfade="true"/>
   </clip>
   <clip>
+    <image src="assets/bg/story0001.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
+      <tween effect="flyIn" direction="bottom" distance="255" duration="0.88" easing="quadOut"/>
+    </image>
+    <text text="story0001.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
+  </clip>
+  <clip>
     <image src="assets/bg/story0002.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="flyIn" direction="bottom" distance="255" duration="0.88" easing="quadOut"/>
     </image>
+    <text text="story0002.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0003.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="spinIn" rotateFrom="-180" duration="1.15" easing="cubicOut"/>
     </image>
+    <text text="story0003.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0004.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="spinIn" rotateFrom="-180" duration="1.08" easing="quadOut"/>
     </image>
+    <text text="story0004.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0005.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="flyIn" direction="left" distance="159" duration="0.81" easing="sineOut"/>
     </image>
+    <text text="story0005.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0006.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="fadeIn" duration="0.87" easing="elasticOut"/>
     </image>
+    <text text="story0006.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0007.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="fadeIn" duration="1.14" easing="quadOut"/>
     </image>
+    <text text="story0007.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0008.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="flyIn" direction="right" distance="259" duration="0.81" easing="cubicOut"/>
     </image>
+    <text text="story0008.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0009.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="flyIn" direction="left" distance="349" duration="1.1" easing="bounceOut"/>
     </image>
+    <text text="story0009.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0010.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="spinIn" rotateFrom="-180" duration="0.96" easing="bounceOut"/>
     </image>
+    <text text="story0010.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0011.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="spinIn" rotateFrom="-180" duration="0.99" easing="sineOut"/>
     </image>
+    <text text="story0011.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0012.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="zoomIn" scaleFrom="0.85" duration="0.86" easing="bounceOut"/>
     </image>
+    <text text="story0012.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0013.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="flyIn" direction="right" distance="398" duration="1.08" easing="sineOut"/>
     </image>
+    <text text="story0013.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0014.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="zoomIn" scaleFrom="0.78" duration="1" easing="linear"/>
     </image>
+    <text text="story0014.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0015.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="fadeIn" duration="1.05" easing="elasticOut"/>
     </image>
+    <text text="story0015.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0016.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="spinIn" rotateFrom="-90" duration="1.12" easing="cubicOut"/>
     </image>
+    <text text="story0016.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0017.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="fadeIn" duration="1.15" easing="bounceOut"/>
     </image>
+    <text text="story0017.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0018.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="flyIn" direction="right" distance="417" duration="0.92" easing="quadOut"/>
     </image>
+    <text text="story0018.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <image src="assets/bg/story0019.png?v=20261226090406" x="0" y="0" width="960" height="540" duration="5">
       <tween effect="spinIn" rotateFrom="-180" duration="0.87" easing="elasticOut"/>
     </image>
+    <text text="story0019.png" x="480" y="496" align="center" font="Microsoft YaHei" size="28" color="#ffffff" duration="5" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
+    </text>
   </clip>
   <clip>
     <clear/>
