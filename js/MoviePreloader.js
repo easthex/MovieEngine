@@ -1,8 +1,8 @@
 // MoviePreloader.js
 // 收集 movie 中使用的资源，并在播放前预加载（图片 / 音频），提供进度回调。
 
-import { movieRuntime } from './MovieRuntime.js?v=20261226103157';
-import { parseSpriteXml } from './SpriteDef.js?v=20261226103157';
+import { movieRuntime } from './MovieRuntime.js?v=20261226122509';
+import { parseSpriteXml } from './SpriteDef.js?v=20261226122509';
 
 // 已预加载完成的资源 key: `${type}:${src}`
 const preloadedKeys = new Set();
@@ -80,7 +80,7 @@ export function collectResourcesFromMovies(movies) {
 }
 
 async function fetchResourceWithProgress(url, onFraction) {
-  const response = await fetch(url, { cache: 'no-store' });
+  const response = await fetch(url);
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
@@ -142,7 +142,7 @@ function preloadAudio(src) {
 }
 
 async function preloadSprite(src, onFraction) {
-  const response = await fetch(movieRuntime.resolve(src), { cache: 'no-store' });
+  const response = await fetch(movieRuntime.resolve(src));
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }

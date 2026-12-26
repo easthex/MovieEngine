@@ -1,11 +1,11 @@
 // MovieLoader.js
 // 负责按 mv 引用加载 movie XML、模板、choice 跳转目标 movie，并维护缓存。
 
-import { MovieInfo } from './MovieInfo.js?v=20261226103157';
-import { readXmlString, xmlLocalName } from './MovieNode.js?v=20261226103157';
+import { MovieInfo } from './MovieInfo.js?v=20261226122509';
+import { readXmlString, xmlLocalName } from './MovieNode.js?v=20261226122509';
 
 // 发布构建时由 scripts/build.js 替换为时间戳；本地直接运行时保持占位符
-const BUILD_VERSION = '20261226103157';
+const BUILD_VERSION = '20261226122509';
 const HAS_BUILD_VERSION = !BUILD_VERSION.startsWith('__');
 
 export function withVersion(url) {
@@ -15,7 +15,7 @@ export function withVersion(url) {
 }
 
 export async function fetchText(url, options = {}) {
-  const response = await fetch(withVersion(url), { cache: 'no-store', ...options });
+  const response = await fetch(withVersion(url), options);
   if (!response.ok) {
     throw new Error(`加载 ${url} 失败: HTTP ${response.status}`);
   }

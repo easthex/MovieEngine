@@ -113,7 +113,7 @@ function sendJson(res, status, data) {
   res.end(body);
 }
 
-function sendFile(res, filePath) {
+function sendFile(res, filePath, reqUrl) {
   fs.stat(filePath, (err, stat) => {
     if (err || !stat.isFile()) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -121,9 +121,18 @@ function sendFile(res, filePath) {
       return;
     }
     const ext = path.extname(filePath).toLowerCase();
+    let cacheControl = 'no-cache';
+    try {
+      const hasVersion = new URL(reqUrl, 'http://localhost').searchParams.has('v');
+      if (hasVersion) {
+        cacheControl = 'public, max-age=31536000, immutable';
+      }
+    } catch (err) {
+      cacheControl = 'no-cache';
+    }
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
-      'Cache-Control': 'no-store',
+      'Cache-Control': cacheControl,
     });
     fs.createReadStream(filePath).pipe(res);
   });
@@ -183,7 +192,7 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  sendFile(res, filePath);
+  sendFile(res, filePath, req.url);
 });
 
 function openBrowser(url) {

@@ -1,6 +1,6 @@
 ---
 name: movieengine-release-version
-description: 在发布 MovieEngine 前，为 HTML、JS import 和 movie XML 中的本地资源引用统一写入时间戳版本号 ?v=...，用于刷新浏览器和 CDN 缓存。当用户要求“发布前加版本号”“统一刷新缓存版本”“给静态资源打版本”或准备提交/部署 MovieEngine 页面时使用。
+description: 在发布 MovieEngine 前，按 assets、codes 或 clean 模式为本地资源引用写入或清除时间戳版本号 ?v=...，用于刷新浏览器和 CDN 缓存。当用户要求“发布前加版本号”“统一刷新缓存版本”“给资源打版本”“清除版本号”或准备提交/部署 MovieEngine 页面时使用。
 ---
 
 # MovieEngine 发布版本号
@@ -10,16 +10,19 @@ description: 在发布 MovieEngine 前，为 HTML、JS import 和 movie XML 中�
 ## 执行步骤
 
 1. 确认当前工作目录是 MovieEngine 项目根目录，并先查看 `git status`，不要覆盖用户未提交的其他改动。
-2. 运行技能自带脚本，默认使用当前 UTC 时间戳 `YYYYMMDDHHMMSS`：
+2. 根据需要运行对应脚本，默认使用当前 UTC 时间戳 `YYYYMMDDHHMMSS`：
 
    ```bash
-   node .agents/skills/movieengine-release-version/scripts/stamp-version.js
+   node .agents/skills/movieengine-release-version/scripts/stamp-version.js --mode=assets
+   node .agents/skills/movieengine-release-version/scripts/stamp-version.js --mode=codes
+   node .agents/skills/movieengine-release-version/scripts/stamp-version.js --mode=clean
    ```
 
    如需指定版本号：
 
    ```bash
-   node .agents/skills/movieengine-release-version/scripts/stamp-version.js --version=202612240001
+   node .agents/skills/movieengine-release-version/scripts/stamp-version.js --mode=assets --version=202612240001
+   node .agents/skills/movieengine-release-version/scripts/stamp-version.js --mode=codes --version=202612240001
    ```
 
 3. 脚本会原地更新以下位置，统一为同一个版本号：
@@ -27,7 +30,10 @@ description: 在发布 MovieEngine 前，为 HTML、JS import 和 movie XML 中�
    - `js/*.js` 中的 `import ... from './xxx.js'` 等模块引用
    - `js/edit.js`、`js/play.js` 中的 `BUILD_VERSION`
    - `mv/*.xml` 中的图片 / 音频 `src` 属性
-   - 根目录 `ver.bat` 可以直接双击或命令行运行同一脚本
+   - 根目录可双击运行：
+     - `ver-assets.bat`：只给 `assets/` 资源及引用加版本号
+     - `ver-codes.bat`：只给非 `assets/` 的代码、页面和资源引用加版本号
+     - `ver-clean.bat`：清除所有本地版本号
 
 4. 执行后检查结果：
    - 运行 `git diff --stat` 查看改动范围
