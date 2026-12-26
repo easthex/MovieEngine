@@ -1,18 +1,17 @@
 // MovieActionSprite.js
 // 播放序列帧精灵动画。
-// 属性：src（序列帧 XML，如 assets/sprite_wuchang.xml）、x、y（锚点：脚底中心，逻辑坐标）、
-//       animation（动画名，缺省用 XML 的 defaultAnimation）、facing（right/left，缺省 right）、
-//       scale（缩放，缺省 1）、loop（覆盖 XML 的循环设置）、duration、delay、id。
+// 属性：src、x、y、animation、facing、scale、loop、duration、delay、id、
+//       mode、opacity、rotation、offsetX、offsetY。
+// 子节点：<tween>。
 // duration > 0 时播放指定秒数后移除并完成；
-// duration 缺省或为 0 时：循环动画持续播放（action 立即完成，元素保留到 movie 结束）；
-// 非循环动画播放一遍后停在最后一帧并完成（元素保留到 movie 结束或被 remove 删除）。
-// 命中帧：动画 XML 中 hitFrame（0 起始）触发 movieRuntime.onSpriteHit 与 canvas 的 sprite-hit 事件。
+// duration 缺省或为 0 时：循环动画持续播放（有子 tween 时等待 tween 完成），
+// 非循环动画播放一遍后停在最后一帧并完成（有子 tween 时同时等待 tween）。
 
-import { MovieAction } from './MovieAction.js?v=20261225102944';
-import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261225102944';
-import { movieRuntime } from './MovieRuntime.js?v=20261225102944';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261226040438';
+import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261226040438';
+import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
 
-export class MovieActionSprite extends MovieAction {
+export class MovieActionSprite extends MovieActionVisual {
   constructor(xmlNode = null) {
     super(xmlNode);
     this.src = '';
@@ -20,11 +19,9 @@ export class MovieActionSprite extends MovieAction {
     this.y = 0;
     this.animation = '';
     this.facing = 'right';
-    this.scale = 1;
     this.loopOverride = null;
     this.duration = 0;
     this.elapsed = 0;
-    this.element = null;
     this.loading = false;
     this.loadToken = 0;
 
@@ -34,7 +31,6 @@ export class MovieActionSprite extends MovieAction {
       this.y = readXmlFloat(xmlNode, 'y', 0);
       this.animation = readXmlString(xmlNode, 'animation', '');
       this.facing = readXmlString(xmlNode, 'facing', 'right') === 'left' ? 'left' : 'right';
-      this.scale = readXmlFloat(xmlNode, 'scale', 1);
       if (xmlNode.hasAttribute('loop')) {
         this.loopOverride = readXmlBool(xmlNode, 'loop', false);
       }
@@ -53,14 +49,15 @@ export class MovieActionSprite extends MovieAction {
     action.y = this.y;
     action.animation = this.animation;
     action.facing = this.facing;
-    action.scale = this.scale;
     action.loopOverride = this.loopOverride;
     action.duration = this.duration;
+    action.copyVisualFrom(this);
     return action;
   }
 
   reset() {
     this.removeElement();
+    this.resetTweens();
     this.elapsed = 0;
     this.loading = false;
     this.loadToken++;
@@ -68,14 +65,31 @@ export class MovieActionSprite extends MovieAction {
   }
 
   onReady() {
+    if (this.mode === 'update' && this.id) {
+      const existing = movieRuntime.findImagesById(this.id).find((record) => record.kind === 'sprite');
+      if (existing) return true;
+    }
     return !!this.src;
   }
 
   onStart() {
     this.elapsed = 0;
+    this.tweens = [];
+    this.loading = false;
+    const existing = this.mode === 'update' && this.id
+      ? movieRuntime.findImagesById(this.id).find((record) => record.kind === 'sprite')
+      : null;
+    if (existing && !this.hasProvidedAttr('src')) {
+      this.createElement(existing.def, existing.src);
+      return;
+    }
+    if (!this.src) {
+      this.complete();
+      return;
+    }
     const def = movieRuntime.getSpriteDef(this.src);
     if (def) {
-      this.createElement(def);
+      this.createElement(def, this.src);
       return;
     }
     this.loading = true;
@@ -86,7 +100,7 @@ export class MovieActionSprite extends MovieAction {
         if (token !== this.loadToken) return;
         this.loading = false;
         if (this.isCompleted()) return;
-        this.createElement(loaded);
+        this.createElement(loaded, this.src);
       })
       .catch((err) => {
         if (token !== this.loadToken) return;
@@ -96,18 +110,24 @@ export class MovieActionSprite extends MovieAction {
       });
   }
 
-  createElement(def) {
+  createElement(def, src) {
     const owner = this.clip && this.clip.movie ? this.clip.movie : null;
     const options = {
       id: this.id,
       action: this,
-      src: this.src,
+      mode: this.mode,
+      provided: this.providedAttrs,
+      src: src || this.src,
       def,
       x: this.x,
       y: this.y,
       animation: this.animation,
       scale: this.scale,
       flipX: this.facing === 'left',
+      opacity: this.opacity,
+      rotation: this.rotation,
+      offsetX: this.offsetX,
+      offsetY: this.offsetY,
     };
     if (this.loopOverride !== null) options.loop = this.loopOverride;
     this.element = movieRuntime.showSprite(options, owner);
@@ -115,16 +135,31 @@ export class MovieActionSprite extends MovieAction {
       this.complete();
       return;
     }
-    // 循环动画且没有指定 duration：元素保留并持续播放，action 立即完成
-    if (!(this.duration > 0) && this.element.loop) {
-      this.complete();
+    this.buildTweens(this.element);
+    this.applyTweenInitial(this.element);
+    if (!(this.duration > 0)) {
+      if (this.tweens.length === 0) {
+        if (this.element.loop || this.element.finished) this.complete();
+      } else if (this.tweens.every((tween) => tween.getTotalDuration() <= 0)) {
+        this.updateTweens(this.element, 0);
+        if (this.element.loop || this.element.finished) this.complete();
+      }
     }
   }
 
   onUpdate(elapse) {
+    if (this.isElementTakenOver()) {
+      this.resetTweens();
+      this.complete();
+      return;
+    }
     const record = this.element;
     if (!record) return;
     this.elapsed += elapse;
+    let tweensDone = true;
+    if (this.tweens.length) {
+      tweensDone = this.updateTweens(record, elapse);
+    }
     if (this.duration > 0) {
       if (this.elapsed >= this.duration) {
         this.removeElement();
@@ -132,8 +167,9 @@ export class MovieActionSprite extends MovieAction {
       }
       return;
     }
-    // duration 缺省：非循环动画播完一遍后停在最后一帧并完成
-    if (!record.loop && record.finished) {
+    if (!record.loop && record.finished && tweensDone) {
+      this.complete();
+    } else if (record.loop && this.tweens.length && tweensDone) {
       this.complete();
     }
   }
@@ -156,14 +192,20 @@ export class MovieActionSprite extends MovieAction {
   }
 
   toString() {
-    let text = `sprite src="${this.src}"`;
+    let text = 'sprite';
+    if (this.src) text += ` src="${this.src}"`;
     if (this.animation) text += ` animation="${this.animation}"`;
-    if (this.x) text += ` x="${formatFloat(this.x)}"`;
-    if (this.y) text += ` y="${formatFloat(this.y)}"`;
+    const add = (name, value, defaultValue) => {
+      if (this.providedAttrs.has(name) || value !== defaultValue) {
+        text += ` ${name}="${formatFloat(value)}"`;
+      }
+    };
+    add('x', this.x, 0);
+    add('y', this.y, 0);
     if (this.facing === 'left') text += ' facing="left"';
-    if (this.scale !== 1) text += ` scale="${formatFloat(this.scale)}"`;
     if (this.loopOverride !== null) text += ` loop="${this.loopOverride ? 'true' : 'false'}"`;
     if (this.duration) text += ` duration="${formatFloat(this.duration)}"`;
+    text = this.appendVisualText(text);
     return this.appendDelayText(text);
   }
 }

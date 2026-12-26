@@ -46,8 +46,8 @@ function readMovieMeta(fileName) {
     const m = reg.exec(attrs);
     return m ? m[1] : '';
   };
-  const fallbackId = parseInt(path.basename(fileName, path.extname(fileName)), 10);
-  const id = parseInt(getAttr('id'), 10) || (Number.isFinite(fallbackId) ? fallbackId : 0);
+  const fallbackId = path.basename(fileName, path.extname(fileName));
+  const id = getAttr('id') || fallbackId;
   const desc = getAttr('desc');
   return {
     id,
@@ -67,7 +67,7 @@ function listMovies() {
     console.error('[server] 读取 mv 目录失败:', err.message);
   }
   const movies = files.map(readMovieMeta);
-  movies.sort((a, b) => (a.id - b.id) || a.file.localeCompare(b.file));
+  movies.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true, sensitivity: 'base' }) || a.file.localeCompare(b.file));
   return movies;
 }
 

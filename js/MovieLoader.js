@@ -1,11 +1,11 @@
 // MovieLoader.js
 // 负责按 mv 引用加载 movie XML、模板、choice 跳转目标 movie，并维护缓存。
 
-import { MovieInfo } from './MovieInfo.js?v=20261225102944';
-import { readXmlInt, xmlLocalName } from './MovieNode.js?v=20261225102944';
+import { MovieInfo } from './MovieInfo.js?v=20261226040438';
+import { readXmlString, xmlLocalName } from './MovieNode.js?v=20261226040438';
 
 // 发布构建时由 scripts/build.js 替换为时间戳；本地直接运行时保持占位符
-const BUILD_VERSION = '20261225102944';
+const BUILD_VERSION = '20261226040438';
 const HAS_BUILD_VERSION = !BUILD_VERSION.startsWith('__');
 
 export function withVersion(url) {
@@ -24,7 +24,7 @@ export async function fetchText(url, options = {}) {
 
 export function createLoadContext(options = {}) {
   return {
-    templates: new Map(),     // 数字 id -> MovieInfo，用于 template 继承
+    templates: new Map(),     // movie id -> MovieInfo，用于 template 继承
     cache: new Map(),         // String(ref/id) -> MovieInfo，用于跳转 movie 解析
     loadingStack: new Set(),  // 防止模板循环引用
     resolveFile: typeof options.resolveFile === 'function' ? options.resolveFile : null,
@@ -72,8 +72,8 @@ export async function registerMovieXml(xmlText, ctx, extraKeys = []) {
     throw new Error(`movie.xsd 根节点必须是 <movie>，实际为 <${rootName}>`);
   }
 
-  const templateId = readXmlInt(root, 'template', 0);
-  if (templateId > 0 && !ctx.templates.has(templateId)) {
+  const templateId = readXmlString(root, 'template', '');
+  if (templateId && !ctx.templates.has(templateId)) {
     const stackKey = `template:${templateId}`;
     if (!ctx.loadingStack.has(stackKey)) {
       ctx.loadingStack.add(stackKey);

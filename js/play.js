@@ -1,20 +1,20 @@
 // play.js
-// 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/1.xml），
+// 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/test1.xml），
 // 预加载当前 movie 及其跳转目标 movie 的全部资源并显示进度条，加载完成后播放。
 
-import { MoviePlayer } from './MoviePlayer.js?v=20261225102944';
-import { movieRuntime } from './MovieRuntime.js?v=20261225102944';
+import { MoviePlayer } from './MoviePlayer.js?v=20261226040438';
+import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
 import {
   createLoadContext,
   loadMovieByRef,
   loadMovieDependencies,
   getCachedMovie,
-} from './MovieLoader.js?v=20261225102944';
+} from './MovieLoader.js?v=20261226040438';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261225102944';
+} from './MoviePreloader.js?v=20261226040438';
 
 const els = {
   stageCanvas: document.getElementById('stage-canvas'),
@@ -32,7 +32,14 @@ movieRuntime.setCanvas(els.stageCanvas);
 movieRuntime.addScene('main');
 
 const player = new MoviePlayer(movieRuntime);
-const loadCtx = createLoadContext();
+const loadCtx = createLoadContext({
+  resolveFile: (ref) => {
+    const key = String(ref || '').trim();
+    if (/^\d+$/.test(key)) return `mv/test${key}.xml`;
+    if (/^test\d+$/i.test(key)) return `mv/${key}.xml`;
+    return null;
+  },
+});
 player.setMovieResolver((ref) => getCachedMovie(loadCtx, ref));
 
 let currentMovie = null;
@@ -62,7 +69,7 @@ function showError(message) {
   els.progressText.textContent = message;
 }
 
-// mv=1 -> 1.xml；也允许 mv=1.xml
+// mv=1 -> test1.xml；也允许 mv=test1 / mv=test1.xml
 function getMovieParam() {
   const params = new URLSearchParams(location.search);
   let mv = params.get('mv');

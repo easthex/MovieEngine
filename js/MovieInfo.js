@@ -10,15 +10,15 @@ import {
   readXmlInt,
   readXmlBool,
   annotateXmlLines,
-} from './MovieNode.js?v=20261225102944';
-import { MovieClip } from './MovieClip.js?v=20261225102944';
+} from './MovieNode.js?v=20261226040438';
+import { MovieClip } from './MovieClip.js?v=20261226040438';
 
 export class MovieInfo extends MovieNode {
-  constructor(id = 0, concurrent = false) {
+  constructor(id = '', concurrent = false) {
     super();
     this.id = id;
     this.tag = 0;
-    this.template = 0;
+    this.template = '';
     this.concurrent = concurrent;
     this.scenes = '';
     this.desc = '';
@@ -30,7 +30,7 @@ export class MovieInfo extends MovieNode {
   }
 
   // 解析一个 XML 字符串，根节点必须是 <movie>。
-  // options.templates: Map<number, MovieInfo>，用于 template 属性。
+  // options.templates: Map<string, MovieInfo>，用于 template 属性。
   static parse(xmlString, options = {}) {
     const parser = new DOMParser();
     const doc = parser.parseFromString(xmlString, 'application/xml');
@@ -53,11 +53,11 @@ export class MovieInfo extends MovieNode {
   }
 
   static fromXml(root, options = {}) {
-    const id = readXmlInt(root, 'id', 0);
-    const templateId = readXmlInt(root, 'template', 0);
+    const id = readXmlString(root, 'id', '');
+    const templateId = readXmlString(root, 'template', '');
 
     let movie = null;
-    if (templateId > 0 && options.templates && options.templates.has(templateId)) {
+    if (templateId && options.templates && options.templates.has(templateId)) {
       movie = options.templates.get(templateId).clone();
       movie.id = id;
     }
@@ -87,7 +87,7 @@ export class MovieInfo extends MovieNode {
       }
     }
 
-    if (templateId > 0) {
+    if (templateId) {
       movie.sortClips();
     }
     return movie;

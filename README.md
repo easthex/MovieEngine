@@ -52,7 +52,7 @@ python -m http.server 8080
 - `index.html`：首页介绍
 - `edit.html`：编辑器 / 调试页，选择 movie 后预加载资源并显示进度条，加载完成后播放按钮才可用
 - `sprite.html`：序列帧精灵调试页，从下拉列表选择序列帧 XML（自动扫描 assets/*.xml），预加载序列帧与贴图后逐个播放全部动作，支持翻转、缩放、调速、逐帧步进、帧条点击跳转和命中帧日志（支持 `?src=...&anim=attack` 参数）
-- `play.html?mv=1`：全屏播放页，`mv=1` 对应 `mv/1.xml`，预加载资源并显示进度条，加载完成后自动播放
+- `play.html?mv=test1`：全屏播放页，`mv=test1` 对应 `mv/test1.xml`，预加载资源并显示进度条，加载完成后自动播放
 
 ## 目录结构
 
@@ -67,11 +67,14 @@ python -m http.server 8080
 - `js/MovieAction.js`：对应 `CMovieAction` 基类
 - `js/MovieActionSound.js`：音效 action（支持 begin / end / duration）
 - `js/MovieActionMusic.js`：音乐 action（支持 begin / end / duration / loop）
-- `js/MovieActionImage.js`：图片 action
-- `js/MovieActionSprite.js`：序列帧精灵 action（动画 / 朝向翻转 / 命中帧）
+- `js/MovieEasing.js`：缓动函数（Cocos TweenEasing 风格命名）
+- `js/MovieTween.js`：Tween 成员类（不是 action，负责单属性插值）
+- `js/MovieActionVisual.js`：可视化组件 action 公共基类（mode、子节点 tween）
+- `js/MovieActionImage.js`：图片 action（支持子节点 tween、mode、变换属性）
+- `js/MovieActionSprite.js`：序列帧精灵 action（动画 / 朝向翻转 / 命中帧 / 子节点 tween）
 - `js/SpriteDef.js`：解析序列帧描述 XML（`<sprite>` / `<animation>` / `<frame>`）
-- `js/MovieActionChoice.js`：选择跳转 action（option 可指定 movie 或 clip，movie 优先）
-- `js/MovieActionMove.js`：移动指定 id 的场景元素（支持 duration 动画）
+- `js/MovieActionChoice.js`：Canvas 内绘制的选择弹层 action（支持子节点 tween / effect，option 可指定 movie 或 clip）
+- `js/MovieActionMove.js`：移动指定 id 的场景元素（支持 duration 动画和 easing）
 - `js/MovieActionRemove.js`：删除指定 id 的场景元素（图片 / 精灵 / 音乐 / 音效）
 - `js/MovieActionClear.js`：清空舞台上所有图片 / 精灵 / 音乐 / 音效对象
 - `js/MovieLoader.js`：加载 movie XML、模板和 choice 跳转目标 movie，维护缓存
@@ -83,10 +86,11 @@ python -m http.server 8080
 - `js/sprite.js`：序列帧调试页交互入口
 - `js/play.js`：全屏播放页入口
 - `mv/movie.xsd`：movie XML schema，根节点为 `<movie>`
-- `mv/1.xml`、`mv/2.xml`、`mv/3.xml`：示例 movie（每个文件一个 movie）
-- `mv/4.xml`：选择跳转示例
-- `mv/5.xml`：移动与删除示例
-- `mv/6.xml`：序列帧精灵示例
+- `mv/test1.xml`、`mv/test2.xml`、`mv/test3.xml`：示例 movie（每个文件一个 movie，根节点 `id` 与文件名一致，如 `id="test1"`）
+- `mv/test4.xml`：选择跳转示例
+- `mv/test5.xml`：移动与删除示例
+- `mv/test6.xml`：序列帧精灵示例
+- `mv/test7.xml`：Tween / 缓动 / Canvas Choice 综合测试
 - `mv/movies.json`：页面 movie 列表
 - `assets/`：示例图片和音频
 - `assets/sprite_wuchang.png`、`assets/sprite_wuchang.xml`：Q 版角色「无常」序列帧贴图与描述
@@ -113,7 +117,30 @@ python -m http.server 8080
 </movie>
 ```
 
-`image` 的 `duration > 0` 时显示指定秒数后移除；缺省或为 0 时图片保持显示，直到 movie 结束或停止时统一清除。图片通过 Canvas 2D 绘制，XML 中的 `x`、`y`、`width`、`height` 使用 960×540 逻辑坐标，舞台会随页面宽度等比缩放。
+`image` 的 `duration > 0` 时显示指定秒数后移除；缺省或为 0 时图片保持显示，有子节点 `<tween>` 时等待 tween 完成，否则立即完成。图片通过 Canvas 2D 绘制，XML 中的 `x`、`y`、`width`、`height` 使用 960×540 逻辑坐标，舞台会随页面宽度等比缩放。
+
+## Tween / 缓动 / 入场效果
+
+`image` / `sprite` / `choice` 支持子节点 `<tween>`，每个 `<tween>` 是 action 的成员对象（不是独立 action）：
+
+```xml
+<image id="title" src="assets/logo.svg" x="240" y="60" width="480" height="120">
+  <tween property="opacity" from="0" to="1" duration="0.6" easing="cubicOut"/>
+  <tween property="offsetX" from="-300" to="0" duration="0.6" easing="cubicOut"/>
+</image>
+
+<image id="hero" src="assets/logo.svg" x="240" y="60" width="480" height="120">
+  <tween effect="flyIn" direction="left" distance="300" duration="0.8" easing="backOut"/>
+</image>
+```
+
+- `property` / `from` / `to`：属性动画；`from` 缺省取启动时当前值，`to` 必填
+- `effect`：入场预设，支持 `fadeIn` / `flyIn` / `zoomIn` / `spinIn`
+- `duration` / `delay` / `easing`：每个子 tween 独立配置
+- 支持的属性：`x`、`y`、`width`、`height`、`opacity`、`rotation`（角度）、`scale`、`offsetX`、`offsetY`
+- `image` / `sprite` 支持 `mode="replace|update"`（默认 `replace`）：`replace` 完整替换未写属性回默认值；`update` 只覆盖显式写出的属性，未写属性保留当前值
+- 同 id 再次声明会接管已有对象并停止旧 action 的 tween；`mode="update"` 不写子 tween 时表示停止旧 tween、保留当前属性
+- `move` 支持 `easing` 属性，例如 `<move target="ball" x="600" duration="2" easing="cubicInOut"/>`
 
 ## 音频
 
@@ -139,6 +166,21 @@ python -m http.server 8080
 - `loop`（仅 music）：是否循环播放；指定 `end` 时按 `end` 硬结束，不循环
 - `id`：可供 `remove` 删除；`clear` 会同时清空图片、精灵、音乐和音效
 - 暂停时音乐和音效会一起暂停，继续播放时从暂停位置恢复
+
+## Canvas Choice
+
+`choice` 弹层改为 Canvas 内绘制，因此会被视频录制捕获，并支持子节点 `<tween>` 或 `effect` 属性做入场缓动：
+
+```xml
+<choice id="pick" text="请选择操作" effect="zoomIn" scaleFrom="0.7" duration="0.4" easing="backOut">
+  <option text="重新播放" clip="start"/>
+  <option text="跳转到 test1" movie="test1"/>
+</choice>
+```
+
+- 弹层与选项支持鼠标 / 触摸点击和 hover 高亮
+- 弹层是 Canvas 对象，会出现在编辑器对象窗口中，也受 `clear` / `remove` 管理
+- 暂停时入场 tween 自动冻结
 
 ## 生成视频
 

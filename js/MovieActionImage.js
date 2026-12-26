@@ -1,14 +1,15 @@
 // MovieActionImage.js
-// 显示一张图片。
-// 属性：src、x、y、width、height、duration、delay。
+// 显示图片。
+// 属性：src、x、y、width、height、duration、delay、id、mode、opacity、rotation、scale、offsetX、offsetY。
+// 子节点：<tween>。
 // duration > 0 时显示指定秒数后移除并完成；
-// duration 缺省或为 0 时图片保持显示，action 立即完成，直到 movie 结束或停止时清除。
+// duration 缺省或为 0 时图片保持显示，有子 tween 时等待 tween 完成，否则立即完成。
 
-import { MovieAction } from './MovieAction.js?v=20261225102944';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261225102944';
-import { movieRuntime } from './MovieRuntime.js?v=20261225102944';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261226040438';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261226040438';
+import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
 
-export class MovieActionImage extends MovieAction {
+export class MovieActionImage extends MovieActionVisual {
   constructor(xmlNode = null) {
     super(xmlNode);
     this.src = '';
@@ -18,7 +19,6 @@ export class MovieActionImage extends MovieAction {
     this.height = 0;
     this.duration = 0;
     this.elapsed = 0;
-    this.element = null;
 
     if (xmlNode) {
       this.src = readXmlString(xmlNode, 'src', '');
@@ -42,36 +42,85 @@ export class MovieActionImage extends MovieAction {
     action.width = this.width;
     action.height = this.height;
     action.duration = this.duration;
+    action.copyVisualFrom(this);
     return action;
   }
 
   reset() {
     this.removeElement();
+    this.resetTweens();
     this.elapsed = 0;
     super.reset();
   }
 
+  onReady() {
+    if (this.mode === 'update' && this.id) {
+      const existing = movieRuntime.findImagesById(this.id).find((record) => record.kind === 'image');
+      if (existing) return true;
+    }
+    return !!this.src;
+  }
+
   onStart() {
     this.elapsed = 0;
+    this.tweens = [];
     const owner = this.clip && this.clip.movie ? this.clip.movie : null;
     this.element = movieRuntime.showImage({
       id: this.id,
       action: this,
+      mode: this.mode,
+      provided: this.providedAttrs,
       src: this.src,
       x: this.x,
       y: this.y,
       width: this.width,
       height: this.height,
+      opacity: this.opacity,
+      rotation: this.rotation,
+      scale: this.scale,
+      offsetX: this.offsetX,
+      offsetY: this.offsetY,
     }, owner);
-    if (!(this.duration > 0)) {
+    if (!this.element) {
       this.complete();
+      return;
+    }
+    this.buildTweens(this.element);
+    this.applyTweenInitial(this.element);
+    if (!(this.duration > 0)) {
+      if (this.tweens.length === 0) {
+        this.complete();
+        return;
+      }
+      if (this.tweens.every((tween) => tween.getTotalDuration() <= 0)) {
+        this.updateTweens(this.element, 0);
+        this.complete();
+      }
     }
   }
 
   onUpdate(elapse) {
-    this.elapsed += elapse;
-    if (this.elapsed >= this.duration) {
-      this.removeElement();
+    if (this.isElementTakenOver()) {
+      this.resetTweens();
+      this.complete();
+      return;
+    }
+    if (!this.element) {
+      this.complete();
+      return;
+    }
+    if (this.tweens.length) {
+      this.updateTweens(this.element, elapse);
+    }
+    if (this.duration > 0) {
+      this.elapsed += elapse;
+      if (this.elapsed >= this.duration) {
+        this.removeElement();
+        this.complete();
+      }
+      return;
+    }
+    if (this.tweens.length && this.tweens.every((tween) => tween.isCompleted())) {
       this.complete();
     }
   }
@@ -94,12 +143,19 @@ export class MovieActionImage extends MovieAction {
   }
 
   toString() {
-    let text = `image src="${this.src}"`;
-    if (this.x) text += ` x="${formatFloat(this.x)}"`;
-    if (this.y) text += ` y="${formatFloat(this.y)}"`;
-    if (this.width) text += ` width="${formatFloat(this.width)}"`;
-    if (this.height) text += ` height="${formatFloat(this.height)}"`;
+    let text = 'image';
+    if (this.src) text += ` src="${this.src}"`;
+    const add = (name, value, defaultValue) => {
+      if (this.providedAttrs.has(name) || value !== defaultValue) {
+        text += ` ${name}="${formatFloat(value)}"`;
+      }
+    };
+    add('x', this.x, 0);
+    add('y', this.y, 0);
+    add('width', this.width, 0);
+    add('height', this.height, 0);
     if (this.duration) text += ` duration="${formatFloat(this.duration)}"`;
+    text = this.appendVisualText(text);
     return this.appendDelayText(text);
   }
 }

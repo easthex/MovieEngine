@@ -2,7 +2,49 @@
 // 对应 C++ 中 KERNEL 提供的音频、场景、图片显示等运行时能力。
 // 图片使用 Canvas 2D 渲染，舞台逻辑分辨率为 960x540。
 
-import { parseSpriteXml } from './SpriteDef.js?v=20261225102944';
+import { parseSpriteXml } from './SpriteDef.js?v=20261226040438';
+
+const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
+const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
+
+function roundedRectPath(ctx, x, y, width, height, radius) {
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + width - r, y);
+  ctx.quadraticCurveTo(x + width, y, x + width, y + r);
+  ctx.lineTo(x + width, y + height - r);
+  ctx.quadraticCurveTo(x + width, y + height, x + width - r, y + height);
+  ctx.lineTo(x + r, y + height);
+  ctx.quadraticCurveTo(x, y + height, x, y + height - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function wrapCanvasText(ctx, text, maxWidth) {
+  const source = String(text || '');
+  if (!source) return [''];
+  const result = [];
+  for (const paragraph of source.split('\n')) {
+    if (!paragraph) {
+      result.push('');
+      continue;
+    }
+    let line = '';
+    for (const ch of paragraph) {
+      const next = line + ch;
+      if (line && ctx.measureText(next).width > maxWidth) {
+        result.push(line);
+        line = ch;
+      } else {
+        line = next;
+      }
+    }
+    result.push(line);
+  }
+  return result.length ? result : [''];
+}
 
 class MovieRuntime {
   constructor() {
@@ -17,6 +59,7 @@ class MovieRuntime {
     this.logicalWidth = 960;
     this.logicalHeight = 540;
     this.images = new Set();        // 当前显示的图片/精灵记录（按插入顺序绘制）
+    this.choiceRecords = new Set(); // Canvas 内的 choice 弹层记录（绘制在图片上层）
     this.imageCache = new Map();    // src -> HTMLImageElement
     this.preloadedUrls = new Map(); // 原始 src -> blob URL（预加载后使用）
     this.spriteDefs = new Map();    // resolved src -> SpriteDef
@@ -24,6 +67,9 @@ class MovieRuntime {
     this.onSpriteHit = null;        // 精灵命中帧回调 (detail) => void
     this.renderPending = false;
     this._onResize = this.resize.bind(this);
+    this._onPointerMove = this.handlePointerMove.bind(this);
+    this._onPointerDown = this.handlePointerDown.bind(this);
+    this._onPointerLeave = this.handlePointerLeave.bind(this);
     this.onAudioBlocked = null;     // 浏览器自动播放策略拦截声音时的回调
     this.jumpHandler = null;        // MovieActionChoice 跳转处理回调
     this.audioContext = null;       // 录制时用于捕获音频的 AudioContext
@@ -38,11 +84,17 @@ class MovieRuntime {
     if (this.canvas === canvas) return;
     if (this.canvas) {
       window.removeEventListener('resize', this._onResize);
+      this.canvas.removeEventListener('pointermove', this._onPointerMove);
+      this.canvas.removeEventListener('pointerdown', this._onPointerDown);
+      this.canvas.removeEventListener('pointerleave', this._onPointerLeave);
     }
     this.canvas = canvas;
     this.ctx = canvas ? canvas.getContext('2d') : null;
     if (canvas) {
       window.addEventListener('resize', this._onResize);
+      canvas.addEventListener('pointermove', this._onPointerMove);
+      canvas.addEventListener('pointerdown', this._onPointerDown);
+      canvas.addEventListener('pointerleave', this._onPointerLeave);
       this.resize();
     }
   }
@@ -87,6 +139,7 @@ class MovieRuntime {
     ctx.clearRect(0, 0, cw, ch);
     ctx.setTransform(sx, 0, 0, sy, 0, 0);
     ctx.imageSmoothingEnabled = true;
+    ctx.globalAlpha = 1;
 
     for (const record of this.images) {
       const img = record.image;
@@ -95,24 +148,51 @@ class MovieRuntime {
         this.drawSpriteRecord(ctx, record, img);
         continue;
       }
-      const w = record.width > 0 ? record.width : img.naturalWidth;
-      const h = record.height > 0 ? record.height : img.naturalHeight;
-      ctx.drawImage(img, record.x, record.y, w, h);
+      this.drawImageRecord(ctx, record, img);
     }
+
+    for (const record of this.choiceRecords) {
+      this.drawChoiceRecord(ctx, record);
+    }
+  }
+
+  drawImageRecord(ctx, record, img) {
+    const w = record.width > 0 ? record.width : img.naturalWidth;
+    const h = record.height > 0 ? record.height : img.naturalHeight;
+    const opacity = Number.isFinite(record.opacity) ? record.opacity : 1;
+    if (opacity <= 0) return;
+    const scale = Number.isFinite(record.scale) ? record.scale : 1;
+    const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
+    const offsetX = Number.isFinite(record.offsetX) ? record.offsetX : 0;
+    const offsetY = Number.isFinite(record.offsetY) ? record.offsetY : 0;
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.translate(record.x + w / 2 + offsetX, record.y + h / 2 + offsetY);
+    if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+    if (scale !== 1) ctx.scale(scale, scale);
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    ctx.restore();
   }
 
   drawSpriteRecord(ctx, record, img) {
     const def = record.def;
     const frame = record.frames[record.frameIndex];
     if (!def || !frame) return;
-    const scale = record.scale > 0 ? record.scale : 1;
+    const opacity = Number.isFinite(record.opacity) ? record.opacity : 1;
+    if (opacity <= 0) return;
+    const scale = Number.isFinite(record.scale) ? record.scale : 1;
+    const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
+    const offsetX = Number.isFinite(record.offsetX) ? record.offsetX : 0;
+    const offsetY = Number.isFinite(record.offsetY) ? record.offsetY : 0;
     ctx.save();
-    ctx.translate(record.x, record.y);
-    if (record.flipX) ctx.scale(-1, 1);
+    ctx.globalAlpha *= opacity;
+    ctx.translate(record.x + offsetX, record.y + offsetY);
+    if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+    ctx.scale(record.flipX ? -scale : scale, scale);
     ctx.drawImage(
       img,
       frame.x, frame.y, frame.width, frame.height,
-      -def.anchorX * scale, -def.anchorY * scale, frame.width * scale, frame.height * scale,
+      -def.anchorX, -def.anchorY, frame.width, frame.height,
     );
     ctx.restore();
   }
@@ -189,40 +269,281 @@ class MovieRuntime {
     return this.jumpHandler(payload) !== false;
   }
 
-  showChoice(text, options, onSelect) {
-    const overlay = document.createElement('div');
-    overlay.className = 'choice-overlay';
-    const panel = document.createElement('div');
-    panel.className = 'choice-panel';
-    if (text) {
-      const title = document.createElement('div');
-      title.className = 'choice-title';
-      title.textContent = text;
-      panel.appendChild(title);
-    }
-    const list = document.createElement('div');
-    list.className = 'choice-options';
-    (options || []).forEach((option, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'choice-option';
-      button.textContent = option.text || `选项 ${index + 1}`;
-      button.addEventListener('click', (event) => {
-        event.stopPropagation();
-        if (typeof onSelect === 'function') onSelect(option, index);
-      });
-      list.appendChild(button);
-    });
-    panel.appendChild(list);
-    overlay.appendChild(panel);
-    document.body.appendChild(overlay);
-    return overlay;
+  showChoice(optionsOrText, optionsArg, onSelect) {
+    const options = typeof optionsOrText === 'object' && optionsOrText !== null
+      ? { ...optionsOrText }
+      : { text: optionsOrText, options: optionsArg, onSelect };
+    const record = {
+      kind: 'choice',
+      id: options.id != null ? String(options.id) : '',
+      action: options.action || null,
+      owner: options.owner || null,
+      text: options.text || '',
+      options: (options.options || []).map((option) => ({ ...option })),
+      onSelect: typeof options.onSelect === 'function' ? options.onSelect : null,
+      opacity: Number.isFinite(options.opacity) ? options.opacity : 1,
+      rotation: Number.isFinite(options.rotation) ? options.rotation : 0,
+      scale: Number.isFinite(options.scale) ? options.scale : 1,
+      offsetX: Number.isFinite(options.offsetX) ? options.offsetX : 0,
+      offsetY: Number.isFinite(options.offsetY) ? options.offsetY : 0,
+      hoverIndex: -1,
+      layout: null,
+    };
+    this.choiceRecords.add(record);
+    this.scheduleRender();
+    return record;
   }
 
-  hideChoice(handle) {
-    if (handle && handle.parentNode) {
-      handle.parentNode.removeChild(handle);
+  hideChoice(record) {
+    if (!record) return;
+    if (this.choiceRecords.delete(record)) {
+      if (this.choiceRecords.size === 0 && this.canvas) {
+        this.canvas.style.cursor = '';
+      }
+      this.scheduleRender();
     }
+  }
+
+  findChoicesById(id) {
+    const key = String(id || '');
+    if (!key) return [];
+    return [...this.choiceRecords].filter((record) => String(record.id) === key);
+  }
+
+  removeChoicesById(id) {
+    const records = this.findChoicesById(id);
+    for (const record of records) this.choiceRecords.delete(record);
+    if (records.length > 0) this.scheduleRender();
+    return records.length;
+  }
+
+  clearChoices() {
+    if (this.choiceRecords.size > 0) {
+      this.choiceRecords.clear();
+      if (this.canvas) this.canvas.style.cursor = '';
+      this.scheduleRender();
+    }
+  }
+
+  layoutChoiceRecord(ctx, record) {
+    if (!ctx || !record) return null;
+    const padding = 20;
+    const optionPaddingX = 16;
+    const optionPaddingY = 10;
+    const optionGap = 10;
+    const titleGap = 14;
+    const titleLineHeight = 24;
+    const optionLineHeight = 20;
+    const maxPanelWidth = Math.min(620, this.logicalWidth - 80);
+    const maxInnerWidth = Math.max(120, maxPanelWidth - padding * 2);
+
+    ctx.save();
+    ctx.font = CHOICE_TITLE_FONT;
+    const titleLines = record.text ? wrapCanvasText(ctx, record.text, maxInnerWidth) : [];
+    let maxTextWidth = 0;
+    for (const line of titleLines) maxTextWidth = Math.max(maxTextWidth, ctx.measureText(line).width);
+    ctx.font = CHOICE_OPTION_FONT;
+    const optionData = (record.options || []).map((option) => {
+      const lines = wrapCanvasText(ctx, option.text || '', Math.max(80, maxInnerWidth - optionPaddingX * 2));
+      let lineWidth = 0;
+      for (const line of lines) lineWidth = Math.max(lineWidth, ctx.measureText(line).width);
+      maxTextWidth = Math.max(maxTextWidth, lineWidth + optionPaddingX * 2);
+      const height = Math.max(44, lines.length * optionLineHeight + optionPaddingY * 2);
+      return { lines, height };
+    });
+    ctx.restore();
+
+    const panelWidth = Math.max(320, Math.min(maxPanelWidth, Math.ceil(maxTextWidth + padding * 2)));
+    const optionWidth = panelWidth - padding * 2;
+    let panelHeight = padding * 2;
+    if (titleLines.length) panelHeight += titleLines.length * titleLineHeight + titleGap;
+    panelHeight += optionData.reduce((sum, item) => sum + item.height, 0)
+      + Math.max(0, optionData.length - 1) * optionGap;
+    const halfW = panelWidth / 2;
+    const halfH = panelHeight / 2;
+    let y = -halfH + padding;
+    const titleStartY = y + titleLineHeight / 2;
+    if (titleLines.length) y += titleLines.length * titleLineHeight + titleGap;
+    const optionLayouts = [];
+    for (const item of optionData) {
+      const rect = { x: -halfW + padding, y, width: optionWidth, height: item.height };
+      optionLayouts.push({ ...item, rect });
+      y += item.height + optionGap;
+    }
+    const layout = {
+      panelWidth,
+      panelHeight,
+      titleLines,
+      titleLineHeight,
+      titleStartY,
+      optionLayouts,
+      optionRects: optionLayouts.map((item) => item.rect),
+      padding,
+      optionPaddingX,
+      optionPaddingY,
+      optionLineHeight,
+    };
+    record.layout = layout;
+    if (record.hoverIndex >= optionLayouts.length) record.hoverIndex = -1;
+    return layout;
+  }
+
+  drawChoiceRecord(ctx, record) {
+    if (!ctx || !record) return;
+    const opacity = Number.isFinite(record.opacity) ? record.opacity : 1;
+    if (opacity <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = 0.55 * opacity;
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, this.logicalWidth, this.logicalHeight);
+    ctx.restore();
+
+    const layout = this.layoutChoiceRecord(ctx, record);
+    if (!layout) return;
+    const cx = this.logicalWidth / 2 + (Number.isFinite(record.offsetX) ? record.offsetX : 0);
+    const cy = this.logicalHeight / 2 + (Number.isFinite(record.offsetY) ? record.offsetY : 0);
+    const scale = Number.isFinite(record.scale) ? record.scale : 1;
+    const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
+
+    ctx.save();
+    ctx.globalAlpha *= opacity;
+    ctx.translate(cx, cy);
+    if (rotation) ctx.rotate((rotation * Math.PI) / 180);
+    if (scale !== 1) ctx.scale(scale, scale);
+
+    roundedRectPath(ctx, -layout.panelWidth / 2, -layout.panelHeight / 2, layout.panelWidth, layout.panelHeight, 12);
+    ctx.fillStyle = '#1c2028';
+    ctx.fill();
+    ctx.strokeStyle = '#3a4353';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    if (layout.titleLines.length) {
+      ctx.fillStyle = '#e6e9ef';
+      ctx.font = CHOICE_TITLE_FONT;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      let ty = layout.titleStartY;
+      for (const line of layout.titleLines) {
+        ctx.fillText(line, 0, ty);
+        ty += layout.titleLineHeight;
+      }
+    }
+
+    ctx.font = CHOICE_OPTION_FONT;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    layout.optionLayouts.forEach((option, index) => {
+      const rect = option.rect;
+      const hover = index === record.hoverIndex;
+      roundedRectPath(ctx, rect.x, rect.y, rect.width, rect.height, 8);
+      ctx.fillStyle = hover ? '#2d6cdf' : '#252b36';
+      ctx.fill();
+      ctx.strokeStyle = hover ? '#2d6cdf' : '#3a4353';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#e6e9ef';
+      let ty = rect.y + layout.optionPaddingY + layout.optionLineHeight / 2;
+      for (const line of option.lines) {
+        ctx.fillText(line, rect.x + layout.optionPaddingX, ty);
+        ty += layout.optionLineHeight;
+      }
+    });
+    ctx.restore();
+  }
+
+  clientToLogical(event) {
+    if (!this.canvas) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * this.logicalWidth,
+      y: ((event.clientY - rect.top) / rect.height) * this.logicalHeight,
+    };
+  }
+
+  getTopChoiceRecord() {
+    let top = null;
+    for (const record of this.choiceRecords) top = record;
+    return top;
+  }
+
+  hitTestChoiceRecord(record, px, py) {
+    const layout = record && record.layout;
+    if (!layout) return -1;
+    const scale = Number.isFinite(record.scale) && record.scale !== 0 ? record.scale : 1;
+    const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
+    const cx = this.logicalWidth / 2 + (Number.isFinite(record.offsetX) ? record.offsetX : 0);
+    const cy = this.logicalHeight / 2 + (Number.isFinite(record.offsetY) ? record.offsetY : 0);
+    const dx = px - cx;
+    const dy = py - cy;
+    const rad = (-rotation * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const rx = dx * cos - dy * sin;
+    const ry = dx * sin + dy * cos;
+    const lx = rx / scale;
+    const ly = ry / scale;
+    for (let i = layout.optionRects.length - 1; i >= 0; i--) {
+      const rect = layout.optionRects[i];
+      if (lx >= rect.x && lx <= rect.x + rect.width && ly >= rect.y && ly <= rect.y + rect.height) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  handlePointerMove(event) {
+    if (this.choiceRecords.size === 0) return;
+    const point = this.clientToLogical(event);
+    if (!point) return;
+    const top = this.getTopChoiceRecord();
+    let hover = -1;
+    if (top) {
+      if (!top.layout && this.ctx) this.layoutChoiceRecord(this.ctx, top);
+      hover = this.hitTestChoiceRecord(top, point.x, point.y);
+    }
+    let changed = false;
+    for (const record of this.choiceRecords) {
+      const value = record === top ? hover : -1;
+      if (record.hoverIndex !== value) {
+        record.hoverIndex = value;
+        changed = true;
+      }
+    }
+    if (changed) this.scheduleRender();
+    if (this.canvas) this.canvas.style.cursor = hover >= 0 ? 'pointer' : '';
+  }
+
+  handlePointerDown(event) {
+    if (this.choiceRecords.size === 0) return;
+    const point = this.clientToLogical(event);
+    if (!point) return;
+    const top = this.getTopChoiceRecord();
+    if (!top) return;
+    if (!top.layout && this.ctx) this.layoutChoiceRecord(this.ctx, top);
+    const index = this.hitTestChoiceRecord(top, point.x, point.y);
+    if (index < 0) return;
+    event.preventDefault();
+    const option = top.options[index];
+    if (top.action && typeof top.action.selectOption === 'function') {
+      top.action.selectOption(option, index);
+    } else if (typeof top.onSelect === 'function') {
+      top.onSelect(option, index);
+    }
+  }
+
+  handlePointerLeave() {
+    if (this.choiceRecords.size === 0) return;
+    let changed = false;
+    for (const record of this.choiceRecords) {
+      if (record.hoverIndex !== -1) {
+        record.hoverIndex = -1;
+        changed = true;
+      }
+    }
+    if (changed) this.scheduleRender();
+    if (this.canvas) this.canvas.style.cursor = '';
   }
 
   // ---- 场景 ----
@@ -503,31 +824,22 @@ class MovieRuntime {
     return task;
   }
 
-  // 创建一个精灵记录；若同 id 元素已在场上，则原地更新（替换）该记录。
-  // x/y 为锚点（脚底中心）在舞台上的逻辑坐标。
-  showSprite(options = {}, owner = null) {
-    const def = options.def || this.getSpriteDef(options.src);
-    if (!def) return null;
-    const id = options.id != null ? String(options.id) : '';
-    if (id) {
-      const existing = this.findImagesById(id);
-      if (existing.length > 0) {
-        const record = existing[0];
-        for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
-        return this.updateSpriteRecord(record, options, def, owner);
-      }
-    }
+  createSpriteRecord(options, def, owner) {
     const record = {
       kind: 'sprite',
-      id,
+      id: options.id != null ? String(options.id) : '',
       action: options.action || null,
       src: options.src || def.src,
       def,
       image: this.loadImage(def.textureSrc),
-      x: options.x || 0,
-      y: options.y || 0,
-      scale: options.scale > 0 ? options.scale : 1,
+      x: Number.isFinite(options.x) ? options.x : 0,
+      y: Number.isFinite(options.y) ? options.y : 0,
+      scale: Number.isFinite(options.scale) ? options.scale : 1,
       flipX: !!options.flipX,
+      opacity: Number.isFinite(options.opacity) ? options.opacity : 1,
+      rotation: Number.isFinite(options.rotation) ? options.rotation : 0,
+      offsetX: Number.isFinite(options.offsetX) ? options.offsetX : 0,
+      offsetY: Number.isFinite(options.offsetY) ? options.offsetY : 0,
       animation: '',
       frames: [],
       fps: 12,
@@ -545,30 +857,82 @@ class MovieRuntime {
     return record;
   }
 
-  updateSpriteRecord(record, options, def, owner) {
+  // 创建一个精灵记录；若同 id 元素已在场上，则按 mode 原地更新。
+  // x/y 为锚点（脚底中心）在舞台上的逻辑坐标。
+  showSprite(options = {}, owner = null) {
+    const id = options.id != null ? String(options.id) : '';
+    const provided = options.provided instanceof Set ? options.provided : null;
+    const partial = options.mode === 'update' && !!provided;
+    const def = options.def || this.getSpriteDef(options.src);
+    if (id) {
+      const existing = this.findImagesById(id);
+      if (existing.length > 0) {
+        const record = existing[0];
+        for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
+        if (partial && record.kind === 'sprite') {
+          return this.updateSpriteRecord(record, options, def || record.def, owner, true);
+        }
+        if (record.kind === 'sprite') {
+          if (!def) return null;
+          return this.updateSpriteRecord(record, options, def, owner, false);
+        }
+        for (const extra of this.findImagesById(id)) this.images.delete(extra);
+      }
+    }
+    if (!def) return null;
+    return this.createSpriteRecord(options, def, owner);
+  }
+
+  updateSpriteRecord(record, options, def, owner, partial = false) {
+    const provided = options.provided instanceof Set ? options.provided : null;
+    const has = (name) => !partial || !provided || provided.has(name);
+    if (!record || !def) return null;
     record.kind = 'sprite';
     record.id = options.id != null ? String(options.id) : '';
     record.action = options.action || null;
-    record.src = options.src || def.src;
-    record.def = def;
-    record.image = this.loadImage(def.textureSrc);
-    record.x = options.x || 0;
-    record.y = options.y || 0;
-    record.scale = options.scale > 0 ? options.scale : 1;
-    record.flipX = !!options.flipX;
-    record.animation = '';
-    record.frames = [];
-    record.fps = 12;
-    record.loop = false;
-    record.frameIndex = 0;
-    record.frameTime = 0;
-    record.hitFrame = -1;
-    record.hitFired = false;
-    record.finished = false;
     record.owner = owner;
-    delete record.width;
-    delete record.height;
-    this.setSpriteAnimation(record, options.animation || def.defaultAnimation, options);
+
+    const srcProvided = has('src');
+    const srcChanged = srcProvided && options.src && options.src !== record.src;
+    if (srcProvided && options.src) {
+      record.src = options.src;
+      record.def = def;
+      record.image = this.loadImage(def.textureSrc);
+    } else if (!record.def) {
+      record.def = def;
+      record.image = this.loadImage(def.textureSrc);
+    }
+    def = record.def || def;
+
+    if (has('x')) record.x = Number.isFinite(options.x) ? options.x : 0;
+    if (has('y')) record.y = Number.isFinite(options.y) ? options.y : 0;
+    if (has('scale')) record.scale = Number.isFinite(options.scale) ? options.scale : 1;
+    if (has('facing')) record.flipX = !!options.flipX;
+    if (has('opacity')) record.opacity = Number.isFinite(options.opacity) ? options.opacity : 1;
+    if (has('rotation')) record.rotation = Number.isFinite(options.rotation) ? options.rotation : 0;
+    if (has('offsetX')) record.offsetX = Number.isFinite(options.offsetX) ? options.offsetX : 0;
+    if (has('offsetY')) record.offsetY = Number.isFinite(options.offsetY) ? options.offsetY : 0;
+
+    const animationProvided = has('animation');
+    if (!partial) {
+      record.animation = '';
+      record.frames = [];
+      record.fps = 12;
+      record.loop = false;
+      record.frameIndex = 0;
+      record.frameTime = 0;
+      record.hitFrame = -1;
+      record.hitFired = false;
+      record.finished = false;
+      delete record.width;
+      delete record.height;
+      this.setSpriteAnimation(record, options.animation || def.defaultAnimation, options);
+    } else if (srcChanged || animationProvided) {
+      const animName = (animationProvided && options.animation) || def.defaultAnimation;
+      this.setSpriteAnimation(record, animName, options);
+    } else if (provided && provided.has('loop') && typeof options.loop === 'boolean') {
+      record.loop = options.loop;
+    }
     this.scheduleRender();
     return record;
   }
@@ -661,28 +1025,22 @@ class MovieRuntime {
   }
 
   // ---- 图片（Canvas 绘制） ----
-  // 返回图片记录对象，供 MovieActionImage 后续移除使用。
-  // 若同 id 元素已在场上，则原地更新（替换）该记录。
-  showImage(options, owner = null) {
-    const id = options.id != null ? String(options.id) : '';
-    if (id) {
-      const existing = this.findImagesById(id);
-      if (existing.length > 0) {
-        const record = existing[0];
-        for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
-        return this.updateImageRecord(record, options, owner);
-      }
-    }
+  createImageRecord(options, owner) {
     const record = {
       kind: 'image',
-      id,
+      id: options.id != null ? String(options.id) : '',
       action: options.action || null,
-      src: options.src,
+      src: options.src || '',
       image: this.loadImage(options.src),
-      x: options.x || 0,
-      y: options.y || 0,
-      width: options.width || 0,
-      height: options.height || 0,
+      x: Number.isFinite(options.x) ? options.x : 0,
+      y: Number.isFinite(options.y) ? options.y : 0,
+      width: Number.isFinite(options.width) ? options.width : 0,
+      height: Number.isFinite(options.height) ? options.height : 0,
+      opacity: Number.isFinite(options.opacity) ? options.opacity : 1,
+      rotation: Number.isFinite(options.rotation) ? options.rotation : 0,
+      scale: Number.isFinite(options.scale) ? options.scale : 1,
+      offsetX: Number.isFinite(options.offsetX) ? options.offsetX : 0,
+      offsetY: Number.isFinite(options.offsetY) ? options.offsetY : 0,
       owner,
     };
     this.images.add(record);
@@ -690,25 +1048,69 @@ class MovieRuntime {
     return record;
   }
 
-  updateImageRecord(record, options, owner) {
+  // 返回图片记录对象，供 MovieActionImage 后续移除使用。
+  // 若同 id 元素已在场上，则按 mode 原地更新。
+  showImage(options, owner = null) {
+    const id = options.id != null ? String(options.id) : '';
+    const provided = options.provided instanceof Set ? options.provided : null;
+    const partial = options.mode === 'update' && !!provided;
+    if (id) {
+      const existing = this.findImagesById(id);
+      if (existing.length > 0) {
+        const record = existing[0];
+        for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
+        if (partial && record.kind === 'image') {
+          return this.updateImageRecord(record, options, owner, true);
+        }
+        if (record.kind === 'image') {
+          return this.updateImageRecord(record, options, owner, false);
+        }
+        for (const extra of this.findImagesById(id)) this.images.delete(extra);
+      }
+    }
+    return this.createImageRecord(options, owner);
+  }
+
+  updateImageRecord(record, options, owner, partial = false) {
+    const provided = options.provided instanceof Set ? options.provided : null;
+    const has = (name) => !partial || !provided || provided.has(name);
+    if (!record) return null;
     record.kind = 'image';
     record.id = options.id != null ? String(options.id) : '';
     record.action = options.action || null;
-    record.src = options.src;
-    record.image = this.loadImage(options.src);
-    record.x = options.x || 0;
-    record.y = options.y || 0;
-    record.width = options.width || 0;
-    record.height = options.height || 0;
     record.owner = owner;
-    record.def = null;
-    record.frames = [];
-    record.animation = '';
-    record.loop = false;
-    record.finished = true;
-    record.hitFired = false;
+    if (has('src') && options.src) {
+      record.src = options.src;
+      record.image = this.loadImage(options.src);
+    }
+    if (has('x')) record.x = Number.isFinite(options.x) ? options.x : 0;
+    if (has('y')) record.y = Number.isFinite(options.y) ? options.y : 0;
+    if (has('width')) record.width = Number.isFinite(options.width) ? options.width : 0;
+    if (has('height')) record.height = Number.isFinite(options.height) ? options.height : 0;
+    if (has('opacity')) record.opacity = Number.isFinite(options.opacity) ? options.opacity : 1;
+    if (has('rotation')) record.rotation = Number.isFinite(options.rotation) ? options.rotation : 0;
+    if (has('scale')) record.scale = Number.isFinite(options.scale) ? options.scale : 1;
+    if (has('offsetX')) record.offsetX = Number.isFinite(options.offsetX) ? options.offsetX : 0;
+    if (has('offsetY')) record.offsetY = Number.isFinite(options.offsetY) ? options.offsetY : 0;
+    if (!partial) {
+      record.def = null;
+      record.frames = [];
+      record.animation = '';
+      record.loop = false;
+      record.finished = true;
+      record.hitFired = false;
+    }
     this.scheduleRender();
     return record;
+  }
+
+  setElementProperty(record, property, value) {
+    if (!record || !Number.isFinite(value)) return false;
+    const allowed = new Set(['x', 'y', 'width', 'height', 'opacity', 'rotation', 'scale', 'offsetX', 'offsetY']);
+    if (!allowed.has(property)) return false;
+    record[property] = value;
+    this.scheduleRender();
+    return true;
   }
 
   findImagesById(id) {
@@ -746,7 +1148,8 @@ class MovieRuntime {
   removeElementsById(id) {
     const imageCount = this.removeImagesById(id);
     const audioCount = this.removeAudiosById(id);
-    return imageCount + audioCount;
+    const choiceCount = this.removeChoicesById(id);
+    return imageCount + audioCount + choiceCount;
   }
 
   hideImage(record) {
@@ -764,6 +1167,12 @@ class MovieRuntime {
         changed = true;
       }
     }
+    for (const record of [...this.choiceRecords]) {
+      if (owner == null || record.owner === owner) {
+        this.choiceRecords.delete(record);
+        changed = true;
+      }
+    }
     if (changed) this.scheduleRender();
   }
 
@@ -776,6 +1185,7 @@ class MovieRuntime {
 
   clearElements() {
     this.clearImages();
+    this.clearChoices();
     this.clearAudios();
   }
 }

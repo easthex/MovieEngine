@@ -2,11 +2,11 @@
 // 编辑/调试页面入口：加载 movie XML，预加载当前 movie 及其跳转目标 movie 的资源，
 // 显示进度条，资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js?v=20261225102944';
-import { MoviePlayer } from './MoviePlayer.js?v=20261225102944';
-import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261225102944';
-import { movieRuntime } from './MovieRuntime.js?v=20261225102944';
-import { readXmlInt } from './MovieNode.js?v=20261225102944';
+import { MovieInfo } from './MovieInfo.js?v=20261226040438';
+import { MoviePlayer } from './MoviePlayer.js?v=20261226040438';
+import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261226040438';
+import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
+import { readXmlString } from './MovieNode.js?v=20261226040438';
 import {
   createLoadContext,
   loadMovieFromUrl,
@@ -15,12 +15,12 @@ import {
   getCachedMovie,
   fetchText,
   withVersion,
-} from './MovieLoader.js?v=20261225102944';
+} from './MovieLoader.js?v=20261226040438';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261225102944';
+} from './MoviePreloader.js?v=20261226040438';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -307,7 +307,7 @@ function updateRuntimeInspector() {
 }
 
 function updateObjectInspector() {
-  const records = [...movieRuntime.images];
+  const records = [...movieRuntime.images, ...movieRuntime.choiceRecords];
   const items = records.map((record) => {
     const action = record.action;
     const auto = !!(action && action.autoId);
@@ -316,6 +316,8 @@ function updateObjectInspector() {
       const frameCount = record.frames ? record.frames.length : 0;
       const frame = frameCount > 0 ? `${Math.min(record.frameIndex + 1, frameCount)}/${frameCount}` : '0/0';
       detail = `动画 ${record.animation || '-'} 帧 ${frame} | x=${formatInspectorNumber(record.x)} y=${formatInspectorNumber(record.y)} | scale=${formatInspectorNumber(record.scale)}`;
+    } else if (record.kind === 'choice') {
+      detail = `文本 ${record.text || '-'} | 选项 ${record.options ? record.options.length : 0} | opacity=${formatInspectorNumber(record.opacity)} scale=${formatInspectorNumber(record.scale)}`;
     } else {
       const width = record.width > 0 ? record.width : (record.image && record.image.naturalWidth) || 0;
       const height = record.height > 0 ? record.height : (record.image && record.image.naturalHeight) || 0;
@@ -325,7 +327,7 @@ function updateObjectInspector() {
     return { record, auto, detail };
   });
   const signature = items
-    .map(({ record, auto, detail }) => `${record.kind}|${record.id}|${auto}|${record.src}|${detail}`)
+    .map(({ record, auto, detail }) => `${record.kind}|${record.id}|${auto}|${record.src || ''}|${detail}`)
     .join('\n');
   if (signature === objectsSignature) return;
   objectsSignature = signature;
@@ -405,14 +407,42 @@ function setRecordingUi(active) {
 function parseMovieMeta(xmlText, fileName) {
   const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
   const root = doc.documentElement;
-  const fallbackId = parseInt(fileName.replace(/\.xml$/i, ''), 10);
-  const id = root ? readXmlInt(root, 'id', 0) : 0;
+  const fallbackId = fileName.replace(/\.xml$/i, '');
+  const id = root ? readXmlString(root, 'id', fallbackId) : fallbackId;
   const desc = root ? (root.getAttribute('desc') || '') : '';
   return {
-    id: id || (Number.isFinite(fallbackId) ? fallbackId : 0),
+    id: id || fallbackId,
     file: `mv/${fileName}`,
     name: desc || fileName,
   };
+}
+
+// 兼容旧版 server / 静态目录返回的异常 id：若出现 0、空 id 或重复 id，直接从 XML 重新解析。
+async function ensureValidManifest(entries) {
+  const list = Array.isArray(entries) ? entries : [];
+  const seen = new Set();
+  let invalid = false;
+  for (const entry of list) {
+    const id = String(entry && entry.id != null ? entry.id : '');
+    if (!id || id === '0' || seen.has(id)) {
+      invalid = true;
+      break;
+    }
+    seen.add(id);
+  }
+  if (!invalid) return list;
+  console.warn('[edit] movie 列表 id 异常，重新从 XML 解析');
+  return Promise.all(list.map(async (entry) => {
+    if (!entry || !entry.file) return entry;
+    try {
+      const text = await fetchText(entry.file);
+      const fileName = String(entry.file).split('/').pop();
+      const meta = parseMovieMeta(text, fileName);
+      return { ...entry, ...meta };
+    } catch (err) {
+      return entry;
+    }
+  }));
 }
 
 // 1) 通过 server.js 提供的 /api/movies 自动列出 mv 下所有 xml
@@ -443,10 +473,10 @@ async function fetchManifestFromDirectory() {
       const text = await fetchText(`mv/${encodeURIComponent(name)}`);
       return parseMovieMeta(text, name);
     } catch (err) {
-      return { id: parseInt(name, 10) || 0, file: `mv/${name}`, name };
+      return { id: name.replace(/\.xml$/i, ''), file: `mv/${name}`, name };
     }
   }));
-  entries.sort((a, b) => (a.id - b.id) || a.file.localeCompare(b.file));
+  entries.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true, sensitivity: 'base' }) || a.file.localeCompare(b.file));
   return entries;
 }
 
@@ -467,7 +497,7 @@ async function loadManifest() {
   let loaded = false;
   for (const [label, loader] of loaders) {
     try {
-      manifestList = await loader();
+      manifestList = await ensureValidManifest(await loader());
       loaded = true;
       if (label !== 'api') {
         console.warn(`[edit] 使用${label}方式加载 movie 列表`);
@@ -480,9 +510,9 @@ async function loadManifest() {
   if (!loaded) {
     console.warn('[edit] 无法加载 movie 列表，使用内置示例列表');
     manifestList = [
-      { id: 1, file: 'mv/1.xml', name: '示例 1：基础播放' },
-      { id: 2, file: 'mv/2.xml', name: '示例 2：循环播放' },
-      { id: 3, file: 'mv/3.xml', name: '示例 3：模板继承' },
+      { id: 'test1', file: 'mv/test1.xml', name: '示例 1：基础播放' },
+      { id: 'test2', file: 'mv/test2.xml', name: '示例 2：循环播放' },
+      { id: 'test3', file: 'mv/test3.xml', name: '示例 3：模板继承' },
     ];
   }
   manifest.length = 0;
@@ -508,8 +538,8 @@ async function preloadMovieForSelected() {
   setPlayEnabled(false);
   setProgress(0, '0%');
 
-  const id = parseInt(els.movieSelect.value, 10);
-  const entry = manifestList.find((item) => item.id === id);
+  const id = els.movieSelect.value;
+  const entry = manifestList.find((item) => String(item.id) === id);
   if (!entry) {
     setProgress(0, '未选择');
     return;

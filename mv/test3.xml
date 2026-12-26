@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<movie xmlns="mv" id="test3" template="test1" desc="模板继承：复制 test1 并插入新 clip">
+  <clip index="-1">
+    <image src="assets/banner.svg?v=20261226040438" x="180" y="20" width="600" height="80" duration="2"/>
+  </clip>
+</movie>

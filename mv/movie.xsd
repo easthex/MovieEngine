@@ -85,6 +85,38 @@
       </xs:simpleType>
     </xs:attribute>
   </xs:attributeGroup>
+  <xs:complexType name="tweenType">
+    <xs:annotation>
+      <xs:documentation>
+        可视化组件子节点 tween：单个属性插值或入场效果预设。
+        property 模式：property、from、to；effect 模式：effect、direction、distance、scaleFrom、rotateFrom。
+        通用属性：duration、delay、easing。
+      </xs:documentation>
+    </xs:annotation>
+    <xs:attribute name="property" type="xs:string" />
+    <xs:attribute name="from" type="xs:float" />
+    <xs:attribute name="to" type="xs:float" />
+    <xs:attribute name="duration">
+      <xs:simpleType>
+        <xs:restriction base="xs:float">
+          <xs:minInclusive value="0" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="delay">
+      <xs:simpleType>
+        <xs:restriction base="xs:float">
+          <xs:minInclusive value="0" />
+        </xs:restriction>
+      </xs:simpleType>
+    </xs:attribute>
+    <xs:attribute name="easing" type="xs:string" />
+    <xs:attribute name="effect" type="xs:string" />
+    <xs:attribute name="direction" type="xs:string" />
+    <xs:attribute name="distance" type="xs:float" />
+    <xs:attribute name="scaleFrom" type="xs:float" />
+    <xs:attribute name="rotateFrom" type="xs:float" />
+  </xs:complexType>
   <xs:group name="element_clip">
     <xs:choice>
       <xs:element name="clip">
@@ -272,6 +304,13 @@
                     </xs:restriction>
                   </xs:simpleType>
                 </xs:attribute>
+                <xs:attribute name="easing" type="xs:string">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string easing：缓动名称，缺省 linear。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
               </xs:complexType>
             </xs:element>
             <xs:element name="remove" minOccurs="0" maxOccurs="unbounded">
@@ -318,11 +357,14 @@
                 </xs:documentation>
               </xs:annotation>
               <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="tween" type="tweenType" minOccurs="0" maxOccurs="unbounded" />
+                </xs:sequence>
                 <xs:attributeGroup ref="attribute_action" />
-                <xs:attribute name="src" use="required">
+                <xs:attribute name="src" use="optional">
                   <xs:annotation>
                     <xs:documentation>
-                      string src：序列帧描述 XML 路径。
+                      string src：序列帧描述 XML 路径；新建元素必填，mode=update 更新已有元素时可省略。
                     </xs:documentation>
                   </xs:annotation>
                   <xs:simpleType>
@@ -330,6 +372,18 @@
                     </xs:restriction>
                   </xs:simpleType>
                 </xs:attribute>
+                <xs:attribute name="mode">
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                      <xs:enumeration value="replace" />
+                      <xs:enumeration value="update" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="opacity" type="xs:float" />
+                <xs:attribute name="rotation" type="xs:float" />
+                <xs:attribute name="offsetX" type="xs:float" />
+                <xs:attribute name="offsetY" type="xs:float" />
                 <xs:attribute name="x" type="xs:float">
                   <xs:annotation>
                     <xs:documentation>
@@ -440,6 +494,7 @@
                       </xs:attribute>
                     </xs:complexType>
                   </xs:element>
+                  <xs:element name="tween" type="tweenType" minOccurs="0" maxOccurs="unbounded" />
                 </xs:sequence>
                 <xs:attributeGroup ref="attribute_action" />
                 <xs:attribute name="text" type="xs:string">
@@ -449,6 +504,24 @@
                     </xs:documentation>
                   </xs:annotation>
                 </xs:attribute>
+                <xs:attribute name="opacity" type="xs:float" />
+                <xs:attribute name="rotation" type="xs:float" />
+                <xs:attribute name="scale" type="xs:float" />
+                <xs:attribute name="offsetX" type="xs:float" />
+                <xs:attribute name="offsetY" type="xs:float" />
+                <xs:attribute name="effect" type="xs:string" />
+                <xs:attribute name="direction" type="xs:string" />
+                <xs:attribute name="distance" type="xs:float" />
+                <xs:attribute name="scaleFrom" type="xs:float" />
+                <xs:attribute name="rotateFrom" type="xs:float" />
+                <xs:attribute name="duration">
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="easing" type="xs:string" />
               </xs:complexType>
             </xs:element>
             <xs:element name="image" minOccurs="0" maxOccurs="unbounded">
@@ -461,11 +534,14 @@
                 </xs:documentation>
               </xs:annotation>
               <xs:complexType>
+                <xs:sequence>
+                  <xs:element name="tween" type="tweenType" minOccurs="0" maxOccurs="unbounded" />
+                </xs:sequence>
                 <xs:attributeGroup ref="attribute_action" />
-                <xs:attribute name="src" use="required">
+                <xs:attribute name="src" use="optional">
                   <xs:annotation>
                     <xs:documentation>
-                      string src：图片路径。
+                      string src：图片路径；新建元素必填，mode=update 更新已有元素时可省略。
                     </xs:documentation>
                   </xs:annotation>
                   <xs:simpleType>
@@ -473,6 +549,19 @@
                     </xs:restriction>
                   </xs:simpleType>
                 </xs:attribute>
+                <xs:attribute name="mode">
+                  <xs:simpleType>
+                    <xs:restriction base="xs:string">
+                      <xs:enumeration value="replace" />
+                      <xs:enumeration value="update" />
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="opacity" type="xs:float" />
+                <xs:attribute name="rotation" type="xs:float" />
+                <xs:attribute name="scale" type="xs:float" />
+                <xs:attribute name="offsetX" type="xs:float" />
+                <xs:attribute name="offsetY" type="xs:float" />
                 <xs:attribute name="x" type="xs:float">
                   <xs:annotation>
                     <xs:documentation>
@@ -566,12 +655,12 @@
       <xs:attribute name="id" use="required">
         <xs:annotation>
           <xs:documentation>
-            int id：movie唯一编号。
+            string id：movie唯一编号，建议与文件名（不含扩展名）一致。
           </xs:documentation>
         </xs:annotation>
         <xs:simpleType>
-          <xs:restriction base="xs:int">
-            <xs:pattern value="[1-9][0-9]{0,5}|[5-6][0-9]{6}" />
+          <xs:restriction base="xs:string">
+            <xs:pattern value="[A-Za-z0-9_][A-Za-z0-9_.-]*" />
           </xs:restriction>
         </xs:simpleType>
       </xs:attribute>
@@ -582,10 +671,10 @@
           </xs:documentation>
         </xs:annotation>
       </xs:attribute>
-      <xs:attribute name="template" type="xs:int">
+      <xs:attribute name="template" type="xs:string">
         <xs:annotation>
           <xs:documentation>
-            int template：模板movie的编号，将从模板复制数据。
+            string template：模板movie的id，将从模板复制数据。
           </xs:documentation>
         </xs:annotation>
       </xs:attribute>
