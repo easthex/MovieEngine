@@ -1,8 +1,8 @@
 // MoviePreloader.js
 // 收集 movie 中使用的资源，并在播放前预加载（图片 / 音频），提供进度回调。
 
-import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
-import { parseSpriteXml } from './SpriteDef.js?v=20261226090406';
+import { movieRuntime } from './MovieRuntime.js?v=20261226103157';
+import { parseSpriteXml } from './SpriteDef.js?v=20261226103157';
 
 // 已预加载完成的资源 key: `${type}:${src}`
 const preloadedKeys = new Set();

@@ -2,9 +2,9 @@
 // 序列帧精灵调试页面入口：预加载序列帧 XML 与贴图，逐个播放 / 调试全部动作。
 // 支持 URL 参数：?src=assets/sprite_wuchang.xml&anim=attack
 
-import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
-import { preloadResources } from './MoviePreloader.js?v=20261226090406';
-import { fetchText } from './MovieLoader.js?v=20261226090406';
+import { movieRuntime } from './MovieRuntime.js?v=20261226103157';
+import { preloadResources } from './MoviePreloader.js?v=20261226103157';
+import { fetchText } from './MovieLoader.js?v=20261226103157';
 
 const els = {
   stage: document.getElementById('sprite-stage'),

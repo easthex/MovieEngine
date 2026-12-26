@@ -3,10 +3,10 @@
 // 属性：target（或直接用 id）、x、y、duration、delay、easing。
 // duration > 0 时在指定时间内按 easing 移动到目标位置；duration 缺省或为 0 时立即移动。
 
-import { MovieAction } from './MovieAction.js?v=20261226090406';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261226090406';
-import { Tween } from './MovieTween.js?v=20261226090406';
-import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
+import { MovieAction } from './MovieAction.js?v=20261226103157';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261226103157';
+import { Tween } from './MovieTween.js?v=20261226103157';
+import { movieRuntime } from './MovieRuntime.js?v=20261226103157';
 
 export class MovieActionMove extends MovieAction {
   constructor(xmlNode = null) {

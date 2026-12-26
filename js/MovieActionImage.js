@@ -5,9 +5,9 @@
 // duration > 0 时显示指定秒数后移除并完成；
 // duration 缺省或为 0 时图片保持显示，有子 tween 时等待 tween 完成，否则立即完成。
 
-import { MovieActionVisual } from './MovieActionVisual.js?v=20261226090406';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261226090406';
-import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261226103157';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261226103157';
+import { movieRuntime } from './MovieRuntime.js?v=20261226103157';
 
 export class MovieActionImage extends MovieActionVisual {
   constructor(xmlNode = null) {

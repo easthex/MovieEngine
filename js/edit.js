@@ -2,11 +2,11 @@
 // 编辑/调试页面入口：加载 movie XML，预加载当前 movie 及其跳转目标 movie 的资源，
 // 显示进度条，资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js?v=20261226090406';
-import { MoviePlayer } from './MoviePlayer.js?v=20261226090406';
-import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261226090406';
-import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
-import { readXmlString } from './MovieNode.js?v=20261226090406';
+import { MovieInfo } from './MovieInfo.js?v=20261226103157';
+import { MoviePlayer } from './MoviePlayer.js?v=20261226103157';
+import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261226103157';
+import { movieRuntime } from './MovieRuntime.js?v=20261226103157';
+import { readXmlString } from './MovieNode.js?v=20261226103157';
 import {
   createLoadContext,
   loadMovieFromUrl,
@@ -15,12 +15,12 @@ import {
   getCachedMovie,
   fetchText,
   withVersion,
-} from './MovieLoader.js?v=20261226090406';
+} from './MovieLoader.js?v=20261226103157';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261226090406';
+} from './MoviePreloader.js?v=20261226103157';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),

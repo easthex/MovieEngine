@@ -2,8 +2,8 @@
 // 对应 C++ 中 KERNEL 提供的音频、场景、图片显示等运行时能力。
 // 图片使用 Canvas 2D 渲染，舞台逻辑分辨率为 960x540。
 
-import { parseSpriteXml } from './SpriteDef.js?v=20261226090406';
-import { MovieClock } from './MovieClock.js?v=20261226090406';
+import { parseSpriteXml } from './SpriteDef.js?v=20261226103157';
+import { MovieClock } from './MovieClock.js?v=20261226103157';
 
 const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';

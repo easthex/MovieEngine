@@ -2,9 +2,9 @@
 // 删除指定 id 的场景元素（图片 / 文本 / 精灵 / 音乐 / 音效）。
 // 属性：target（或直接用 id）、delay。
 
-import { MovieAction } from './MovieAction.js?v=20261226090406';
-import { readXmlString } from './MovieNode.js?v=20261226090406';
-import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
+import { MovieAction } from './MovieAction.js?v=20261226103157';
+import { readXmlString } from './MovieNode.js?v=20261226103157';
+import { movieRuntime } from './MovieRuntime.js?v=20261226103157';
 
 export class MovieActionRemove extends MovieAction {
   constructor(xmlNode = null) {

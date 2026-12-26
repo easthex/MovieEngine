@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="test7" desc="Tween / 缓动 / Canvas Choice 测试">
   <clip id="start">
-    <music src="assets/music.wav?v=20261226090406" loop="true" begin="0" end="8"/>
-    <image id="title" src="assets/logo.svg?v=20261226090406" x="240" y="60" width="480" height="120" opacity="0">
+    <music src="assets/music.wav?v=20261226103157" loop="true" begin="0" end="8"/>
+    <image id="title" src="assets/logo.svg?v=20261226103157" x="240" y="60" width="480" height="120" opacity="0">
       <tween effect="fadeIn" duration="0.7" easing="backOut"/>
       <tween property="scale" from="0.6" to="1" duration="0.7" easing="backOut"/>
     </image>
-    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261226090406" x="360" y="420" animation="attack" opacity="0">
+    <sprite id="hero" src="assets/sprite_wuchang.xml?v=20261226103157" x="360" y="420" animation="attack" opacity="0">
       <tween effect="fadeIn" duration="0.5" easing="quadOut"/>
     </sprite>
   </clip>
@@ -17,7 +17,7 @@
     <move target="hero" x="620" duration="1.2" easing="bounceOut"/>
   </clip>
   <clip delay="0.8">
-    <image id="banner" src="assets/banner.svg?v=20261226090406" x="180" y="450" width="600" height="80">
+    <image id="banner" src="assets/banner.svg?v=20261226103157" x="180" y="450" width="600" height="80">
       <tween effect="flyIn" direction="left" distance="320" duration="0.8" easing="cubicOut"/>
     </image>
   </clip>

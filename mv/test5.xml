@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="test5" desc="移动与删除：元素保留 + Move/Remove">
   <clip>
-    <image id="ball" src="assets/circle.svg?v=20261226090406" x="100" y="200" width="120" height="120"/>
+    <image id="ball" src="assets/circle.svg?v=20261226103157" x="100" y="200" width="120" height="120"/>
     <move id="ball" x="600" y="300" duration="2"/>
-    <image id="title" src="assets/logo.svg?v=20261226090406" x="240" y="40" width="480" height="120" duration="1.5"/>
+    <image id="title" src="assets/logo.svg?v=20261226103157" x="240" y="40" width="480" height="120" duration="1.5"/>
   </clip>
   <clip delay="0.5">
     <remove id="ball"/>
-    <image id="stay" src="assets/banner.svg?v=20261226090406" x="180" y="430" width="600" height="80"/>
+    <image id="stay" src="assets/banner.svg?v=20261226103157" x="180" y="430" width="600" height="80"/>
   </clip>
 </movie>
