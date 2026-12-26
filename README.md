@@ -79,7 +79,8 @@ python -m http.server 8080
 - `js/MovieActionClear.js`：清空舞台上所有图片 / 精灵 / 音乐 / 音效对象
 - `js/MovieLoader.js`：加载 movie XML、模板和 choice 跳转目标 movie，维护缓存
 - `js/MoviePlayer.js`：对应 `CEntityMovie`，管理当前 / 等待 / 并发 movie
-- `js/MovieRuntime.js`：音频、场景、Canvas 图片 / 精灵绘制等运行时能力（舞台逻辑分辨率 960×540）
+- `js/MovieClock.js`：统一主时钟（优先 AudioContext.currentTime，不可用时回退 performance.now）
+- `js/MovieRuntime.js`：Web Audio 音频、场景、Canvas 图片 / 精灵 / Choice 绘制等运行时能力（舞台逻辑分辨率 960×540）
 - `js/MoviePreloader.js`：收集并预加载 XML 中引用的图片 / 精灵 / 音频资源，提供进度回调
 - `js/MovieRecorder.js`：将舞台画面与音频实时录制为视频（WebM / MP4）
 - `js/edit.js`：编辑页交互入口
@@ -91,6 +92,7 @@ python -m http.server 8080
 - `mv/test5.xml`：移动与删除示例
 - `mv/test6.xml`：序列帧精灵示例
 - `mv/test7.xml`：Tween / 缓动 / Canvas Choice 综合测试
+- `mv/story1.xml`：背景图轮播（每 5 秒切换、随机入场效果、背景音乐 honglan.mp3）
 - `mv/movies.json`：页面 movie 列表
 - `assets/`：示例图片和音频
 - `assets/sprite_wuchang.png`、`assets/sprite_wuchang.xml`：Q 版角色「无常」序列帧贴图与描述
@@ -163,9 +165,11 @@ python -m http.server 8080
 - `begin` / `end`：音频播放区间，`begin` 为起始秒数，`end` 为绝对结束秒数（不是持续长度）；`end` 缺省或为 0 表示不限制
 - `duration`：action 生命周期，`> 0` 时等待指定秒数后停止移除并完成（会阻塞 clip）；缺省或为 0 时启动后立即完成，不阻塞 clip
 - 音频会在 `end`、`duration` 到期、自然结束、`remove`、`clear` 或 movie 停止中最先发生的时刻停止
-- `loop`（仅 music）：是否循环播放；指定 `end` 时按 `end` 硬结束，不循环
+- `loop`（仅 music）：是否循环播放；指定 `begin` / `end` 时在 `begin~end` 区间内循环
+- `crossfade`（仅 music）：切换背景音乐时的 gain 交叉淡化秒数，默认 `0.025`（25ms）；设为 `0` 可关闭
 - `id`：可供 `remove` 删除；`clear` 会同时清空图片、精灵、音乐和音效
-- 暂停时音乐和音效会一起暂停，继续播放时从暂停位置恢复
+- 音频与动画共用 Web Audio AudioContext 主时钟；暂停/继续同步冻结和恢复
+- 页面隐藏时自动暂停播放和音频，恢复可见后继续
 
 ## Canvas Choice
 

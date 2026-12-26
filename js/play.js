@@ -2,19 +2,19 @@
 // 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/test1.xml），
 // 预加载当前 movie 及其跳转目标 movie 的全部资源并显示进度条，加载完成后播放。
 
-import { MoviePlayer } from './MoviePlayer.js?v=20261226040438';
-import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
+import { MoviePlayer } from './MoviePlayer.js?v=20261226090406';
+import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
 import {
   createLoadContext,
   loadMovieByRef,
   loadMovieDependencies,
   getCachedMovie,
-} from './MovieLoader.js?v=20261226040438';
+} from './MovieLoader.js?v=20261226090406';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261226040438';
+} from './MoviePreloader.js?v=20261226090406';
 
 const els = {
   stageCanvas: document.getElementById('stage-canvas'),
@@ -44,6 +44,7 @@ player.setMovieResolver((ref) => getCachedMovie(loadCtx, ref));
 
 let currentMovie = null;
 let audioBlocked = false;
+let hiddenAutoPaused = false;
 
 function setProgress(percent, text) {
   const value = Math.max(0, Math.min(100, Number(percent) || 0));
@@ -148,6 +149,18 @@ els.startBtn.addEventListener('click', () => {
 
 els.replayBtn.addEventListener('click', () => {
   startPlayback();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (currentMovie && !player.paused) {
+      hiddenAutoPaused = true;
+      player.pause();
+    }
+  } else if (hiddenAutoPaused) {
+    hiddenAutoPaused = false;
+    player.resume();
+  }
 });
 
 els.fullscreenBtn.addEventListener('click', () => {

@@ -2,11 +2,11 @@
 // 编辑/调试页面入口：加载 movie XML，预加载当前 movie 及其跳转目标 movie 的资源，
 // 显示进度条，资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js?v=20261226040438';
-import { MoviePlayer } from './MoviePlayer.js?v=20261226040438';
-import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261226040438';
-import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
-import { readXmlString } from './MovieNode.js?v=20261226040438';
+import { MovieInfo } from './MovieInfo.js?v=20261226090406';
+import { MoviePlayer } from './MoviePlayer.js?v=20261226090406';
+import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261226090406';
+import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
+import { readXmlString } from './MovieNode.js?v=20261226090406';
 import {
   createLoadContext,
   loadMovieFromUrl,
@@ -15,12 +15,12 @@ import {
   getCachedMovie,
   fetchText,
   withVersion,
-} from './MovieLoader.js?v=20261226040438';
+} from './MovieLoader.js?v=20261226090406';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261226040438';
+} from './MoviePreloader.js?v=20261226090406';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -63,6 +63,7 @@ let recordMinUntil = 0;
 let recordActiveSeen = false;
 let recordTimer = 0;
 const recordSupported = isRecordingSupported();
+let hiddenAutoPaused = false;
 
 // 运行时 / 对象窗口状态
 let inspectorMovie = null;
@@ -119,6 +120,7 @@ function renderXmlView(movie) {
   lastHighlightKey = '';
   lastScrolledXmlRow = null;
   els.xmlView.innerHTML = '';
+  els.xmlView.scrollTop = 0;
   els.runtimeMovie.textContent = movie
     ? `${movie.id}${movie.desc ? ` - ${movie.desc}` : ''}`
     : '未加载';
@@ -262,30 +264,29 @@ function updateXmlHighlight() {
       if (timer) timer.textContent = '';
     }
     highlightedXmlRows = new Set();
-    let firstRow = null;
-    for (const lineNo of clipLines) {
+    let focusRow = null;
+    let focusLine = -1;
+    const markRow = (lineNo, className) => {
       const row = xmlLineEls.get(lineNo);
-      if (!row) continue;
-      row.classList.add('current-clip');
+      if (!row) return;
+      row.classList.add(className);
       highlightedXmlRows.add(row);
-      if (!firstRow) firstRow = row;
-    }
-    for (const lineNo of actionLines) {
-      const row = xmlLineEls.get(lineNo);
-      if (!row) continue;
-      row.classList.add('current-action');
-      highlightedXmlRows.add(row);
-      if (!firstRow) firstRow = row;
-    }
-    if (firstRow && firstRow !== lastScrolledXmlRow) {
-      lastScrolledXmlRow = firstRow;
-      const viewRect = els.xmlView.getBoundingClientRect();
-      const rowRect = firstRow.getBoundingClientRect();
-      if (rowRect.top < viewRect.top) {
-        els.xmlView.scrollTop -= viewRect.top - rowRect.top;
-      } else if (rowRect.bottom > viewRect.bottom) {
-        els.xmlView.scrollTop += rowRect.bottom - viewRect.bottom;
+      if (lineNo > focusLine) {
+        focusLine = lineNo;
+        focusRow = row;
       }
+    };
+    for (const lineNo of clipLines) markRow(lineNo, 'current-clip');
+    for (const lineNo of actionLines) markRow(lineNo, 'current-action');
+    if (focusRow && focusRow !== lastScrolledXmlRow) {
+      lastScrolledXmlRow = focusRow;
+      const view = els.xmlView;
+      const viewRect = view.getBoundingClientRect();
+      const rowRect = focusRow.getBoundingClientRect();
+      const rowTop = rowRect.top - viewRect.top + view.scrollTop;
+      const target = rowTop - 8;
+      const maxScroll = Math.max(0, view.scrollHeight - view.clientHeight);
+      view.scrollTop = Math.max(0, Math.min(maxScroll, target));
     }
   }
   for (const [lineNo, remaining] of clipTimers) {
@@ -845,6 +846,30 @@ els.stopBtn.addEventListener('click', () => {
   if (selectedMovie) setInspectorMovie(selectedMovie);
   els.pauseBtn.textContent = '暂停';
   log('已停止所有 movie');
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    if (recording) {
+      cancelRecording();
+      log('页面隐藏，已取消视频生成');
+    }
+    const busy = !!player.currentMovieRef()
+      || player.waitingMoviesRef().length > 0
+      || player.concurrentMoviesRef().length > 0
+      || movieRuntime.audioRecords.size > 0;
+    if (!player.paused && busy) {
+      hiddenAutoPaused = true;
+      player.pause();
+      els.pauseBtn.textContent = '继续';
+      log('页面隐藏，已暂停播放');
+    }
+  } else if (hiddenAutoPaused) {
+    hiddenAutoPaused = false;
+    player.resume();
+    els.pauseBtn.textContent = '暂停';
+    log('页面恢复，继续播放');
+  }
 });
 
 els.skipBtn.addEventListener('click', () => {

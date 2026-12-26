@@ -186,12 +186,15 @@ export class MovieRecorder {
   }
 
   async setupAudio() {
-    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContextClass || !this.runtime || typeof this.runtime.setAudioCapture !== 'function') {
+    if (!this.runtime || typeof this.runtime.setAudioCapture !== 'function') {
       return false;
     }
     try {
-      this.audioContext = new AudioContextClass();
+      const ctx = typeof this.runtime.ensureAudioContext === 'function'
+        ? this.runtime.ensureAudioContext()
+        : null;
+      if (!ctx) return false;
+      this.audioContext = ctx;
       if (this.audioContext.state === 'suspended' && typeof this.audioContext.resume === 'function') {
         await this.audioContext.resume();
       }
@@ -239,13 +242,7 @@ export class MovieRecorder {
       }
       this.audioSilence = null;
     }
-    if (this.audioContext) {
-      try {
-        this.audioContext.close();
-      } catch (err) {
-        // ignore
-      }
-    }
+    // AudioContext 由 MovieRuntime / MovieClock 共享，录制结束时不能 close。
     this.audioContext = null;
     this.audioDestination = null;
   }

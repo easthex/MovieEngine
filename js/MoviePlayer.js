@@ -5,7 +5,7 @@
 // - concurrent 的 movie 与当前 movie 并发执行
 // - movie 完成后触发回调，并继续执行下一个等待的 movie
 
-import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
+import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
 
 export class MoviePlayer {
   constructor(runtime = movieRuntime) {
@@ -141,11 +141,6 @@ export class MoviePlayer {
   update(elapse) {
     if (this.paused) return;
 
-    // 检查音频 end 限制（即使 action 已完成，音频记录仍在运行时中）
-    if (this.runtime && typeof this.runtime.updateAudios === 'function') {
-      this.runtime.updateAudios();
-    }
-
     // 并发 movie
     for (let i = 0; i < this.concurrentMovies.length;) {
       const movie = this.concurrentMovies[i];
@@ -181,10 +176,16 @@ export class MoviePlayer {
     }
   }
 
+  clockTime() {
+    const clock = this.runtime && this.runtime.clock;
+    if (clock && typeof clock.now === 'function') return clock.now();
+    return performance.now() / 1000;
+  }
+
   start() {
     if (this.running) return;
     this.running = true;
-    this.lastTime = performance.now();
+    this.lastTime = this.clockTime();
     this.rafId = requestAnimationFrame(this.tick);
   }
 
@@ -196,13 +197,12 @@ export class MoviePlayer {
     }
   }
 
-  tick(now) {
+  tick() {
     if (!this.running) return;
-    let elapse = (now - this.lastTime) / 1000;
+    const now = this.clockTime();
+    let elapse = now - this.lastTime;
     this.lastTime = now;
     if (!Number.isFinite(elapse) || elapse < 0) elapse = 0;
-    // 切后台或卡顿时限制单帧步长，避免瞬间跳过大量内容
-    if (elapse > 0.25) elapse = 0.25;
     this.update(elapse);
     this.rafId = requestAnimationFrame(this.tick);
   }
@@ -217,10 +217,10 @@ export class MoviePlayer {
 
   resume() {
     this.paused = false;
-    this.lastTime = performance.now();
     if (this.runtime && typeof this.runtime.resumeAudio === 'function') {
       this.runtime.resumeAudio();
     }
+    this.lastTime = this.clockTime();
   }
 
   togglePause() {

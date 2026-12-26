@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="test4" desc="选择跳转：movie / clip">
   <clip id="start">
-    <music src="assets/music.wav?v=20261226040438" loop="true"/>
-    <image src="assets/logo.svg?v=20261226040438" x="240" y="120" width="480" height="120" duration="1.5"/>
+    <music src="assets/music.wav?v=20261226090406" loop="true"/>
+    <image src="assets/logo.svg?v=20261226090406" x="240" y="120" width="480" height="120" duration="1.5"/>
   </clip>
   <clip id="menu">
-    <image src="assets/banner.svg?v=20261226040438" x="180" y="20" width="600" height="80" duration="1"/>
+    <image src="assets/banner.svg?v=20261226090406" x="180" y="20" width="600" height="80" duration="1"/>
     <choice text="请选择操作">
       <option text="继续前进（跳转到 test1）" movie="test1"/>
       <option text="重新播放本 movie 的 start clip" clip="start"/>

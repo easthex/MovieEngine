@@ -215,7 +215,7 @@
                 <xs:attribute name="loop">
                   <xs:annotation>
                     <xs:documentation>
-                      bool loop：是否循环播放；指定 end 时按 end 硬结束，不循环。
+                      bool loop：是否循环播放；指定 begin/end 时在 begin~end 区间内循环。
                     </xs:documentation>
                   </xs:annotation>
                   <xs:simpleType>

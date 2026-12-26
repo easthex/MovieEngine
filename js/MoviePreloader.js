@@ -1,8 +1,8 @@
 // MoviePreloader.js
 // 收集 movie 中使用的资源，并在播放前预加载（图片 / 音频），提供进度回调。
 
-import { movieRuntime } from './MovieRuntime.js?v=20261226040438';
-import { parseSpriteXml } from './SpriteDef.js?v=20261226040438';
+import { movieRuntime } from './MovieRuntime.js?v=20261226090406';
+import { parseSpriteXml } from './SpriteDef.js?v=20261226090406';
 
 // 已预加载完成的资源 key: `${type}:${src}`
 const preloadedKeys = new Set();
@@ -178,8 +178,7 @@ async function preloadOne(resource, onFraction) {
   if (resource.type === 'image') {
     await movieRuntime.preloadImage(src);
   } else {
-    const ok = await preloadAudio(src);
-    if (!ok) throw new Error(`音频加载失败: ${src}`);
+    await movieRuntime.preloadAudioBuffer(src);
   }
 
   preloadedKeys.add(`${resource.type}:${src}`);

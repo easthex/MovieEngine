@@ -33,5 +33,10 @@
     "id": "test7",
     "file": "mv/test7.xml",
     "name": "Tween / 缓动 / Canvas Choice 测试"
+  },
+  {
+    "id": "story1",
+    "file": "mv/story1.xml",
+    "name": "故事背景：每5秒切换背景图，随机入场效果"
   }
 ]

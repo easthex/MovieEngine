@@ -2,10 +2,12 @@
 // 对应 C++ 中 KERNEL 提供的音频、场景、图片显示等运行时能力。
 // 图片使用 Canvas 2D 渲染，舞台逻辑分辨率为 960x540。
 
-import { parseSpriteXml } from './SpriteDef.js?v=20261226040438';
+import { parseSpriteXml } from './SpriteDef.js?v=20261226090406';
+import { MovieClock } from './MovieClock.js?v=20261226090406';
 
 const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
+const DEFAULT_MUSIC_CROSSFADE = 0.025; // 背景音乐切换默认 25ms 交叉淡化
 
 function roundedRectPath(ctx, x, y, width, height, radius) {
   const r = Math.min(radius, width / 2, height / 2);
@@ -52,6 +54,14 @@ class MovieRuntime {
     this.music = null;              // 当前背景音乐记录
     this.audioRecords = new Set();  // 音乐 / 音效记录（按插入顺序）
     this.audioPaused = false;
+    this.clock = new MovieClock();
+    this.audioBuffers = new Map();       // resolved src -> AudioBuffer
+    this.audioBufferLoading = new Map();
+    this._onUserGesture = () => this.unlockAudio();
+    if (typeof window !== 'undefined') {
+      window.addEventListener('pointerdown', this._onUserGesture, { passive: true });
+      window.addEventListener('keydown', this._onUserGesture, { passive: true });
+    }
 
     // Canvas 图片渲染
     this.canvas = null;
@@ -564,29 +574,58 @@ class MovieRuntime {
   }
 
   // ---- 音频 ----
-  // 录制视频时把新创建的音频元素同时路由到扬声器和 MediaStream 目标节点。
+  ensureAudioContext() {
+    const ctx = this.clock.ensureAudioContext();
+    this.audioContext = ctx || null;
+    return ctx;
+  }
+
+  unlockAudio() {
+    const ctx = this.ensureAudioContext();
+    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+      ctx.resume().catch(() => {});
+    }
+  }
+
+  // 录制视频时把 Web Audio 输出同时路由到扬声器和 MediaStream 目标节点。
   setAudioCapture(audioContext, destination) {
-    this.audioContext = audioContext || null;
+    this.audioContext = audioContext || this.ensureAudioContext();
     this.audioDestination = destination || null;
   }
 
   clearAudioCapture() {
-    this.audioContext = null;
     this.audioDestination = null;
   }
 
-  createAudio(src) {
-    const audio = new Audio(this.resolve(src));
-    if (this.audioContext && this.audioDestination) {
-      try {
-        const source = this.audioContext.createMediaElementSource(audio);
-        source.connect(this.audioDestination);
-        source.connect(this.audioContext.destination);
-      } catch (err) {
-        console.warn('[MovieRuntime] 音频录制路由失败:', err);
-      }
-    }
-    return audio;
+  async loadAudioBuffer(src) {
+    if (!src) return null;
+    const key = this.resolve(src);
+    if (!key) return null;
+    if (this.audioBuffers.has(key)) return this.audioBuffers.get(key);
+    if (this.audioBufferLoading.has(key)) return this.audioBufferLoading.get(key);
+    const ctx = this.ensureAudioContext();
+    if (!ctx) throw new Error('当前浏览器不支持 Web Audio');
+    const task = fetch(key, { cache: 'no-store' })
+      .then((res) => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.arrayBuffer();
+      })
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        this.audioBuffers.set(key, buffer);
+        this.audioBufferLoading.delete(key);
+        return buffer;
+      })
+      .catch((err) => {
+        this.audioBufferLoading.delete(key);
+        throw err;
+      });
+    this.audioBufferLoading.set(key, task);
+    return task;
+  }
+
+  preloadAudioBuffer(src) {
+    return this.loadAudioBuffer(src);
   }
 
   createAudioRecord(kind, options = {}) {
@@ -595,79 +634,125 @@ class MovieRuntime {
     const begin = Number.isFinite(options.begin) && options.begin > 0 ? options.begin : 0;
     const end = Number.isFinite(options.end) && options.end > 0 ? options.end : 0;
     if (end > 0 && begin >= end) return null;
-    const audio = this.createAudio(src);
-    audio.preload = 'auto';
-    // 指定 end 时按绝对结束秒数硬停止，不使用原生循环。
-    audio.loop = !!options.loop && !(end > 0);
-    if (begin > 0) {
-      try {
-        audio.currentTime = begin;
-      } catch (err) {
-        // ignore
-      }
-    }
     const record = {
       kind,
       id: options.id != null ? String(options.id) : '',
       action: options.action || null,
       src,
-      audio,
       owner: options.owner || null,
       begin,
       end,
       loop: !!options.loop,
+      crossfade: kind === 'music' ? Math.max(0, Number(options.crossfade) || 0) : 0,
+      previousMusic: kind === 'music' && Array.isArray(options.previousMusic) ? options.previousMusic : [],
       ended: false,
-      pausedByPlayer: false,
+      source: null,
+      gain: null,
     };
     this.audioRecords.add(record);
     if (kind === 'music') this.music = record;
 
-    const cleanup = () => {
-      if (record.ended) return;
-      record.ended = true;
-      this.removeAudioRecord(record, false);
+    const startWithBuffer = (buffer) => {
+      if (!buffer || record.ended || !this.audioRecords.has(record)) return;
+      const ctx = this.ensureAudioContext();
+      if (!ctx) {
+        record.ended = true;
+        this.removeAudioRecord(record);
+        return;
+      }
+      const duration = buffer.duration;
+      const startOffset = Math.max(0, Math.min(record.begin, duration));
+      const endOffset = record.end > 0 ? Math.min(record.end, duration) : duration;
+      if (!(endOffset > startOffset)) {
+        console.warn('[MovieRuntime] 无效的音频区间:', record.src, record.begin, record.end);
+        record.ended = true;
+        this.removeAudioRecord(record);
+        return;
+      }
+      const source = ctx.createBufferSource();
+      const gain = ctx.createGain();
+      source.buffer = buffer;
+      const crossfade = record.kind === 'music' ? record.crossfade : 0;
+      const when = record.kind === 'music' ? ctx.currentTime + crossfade : 0;
+      gain.gain.value = crossfade > 0 ? 0 : 1;
+      if (crossfade > 0) {
+        gain.gain.setValueAtTime(0, when);
+        gain.gain.linearRampToValueAtTime(1, when + crossfade);
+      }
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      if (this.audioDestination) gain.connect(this.audioDestination);
+      if (record.loop) {
+        source.loop = true;
+        source.loopStart = startOffset;
+        source.loopEnd = endOffset;
+        source.start(when, startOffset);
+      } else if (record.end > 0) {
+        source.start(when, startOffset, endOffset - startOffset);
+      } else {
+        source.start(when, startOffset);
+      }
+      record.source = source;
+      record.gain = gain;
+      source.onended = () => {
+        if (record.ended) return;
+        if (record.loop) return;
+        record.ended = true;
+        this.removeAudioRecord(record);
+      };
+      if (record.kind === 'music') {
+        for (const oldRecord of record.previousMusic) {
+          if (!oldRecord || oldRecord === record || oldRecord.ended) continue;
+          if (!this.audioRecords.has(oldRecord)) continue;
+          this.scheduleMusicStop(oldRecord, when, crossfade);
+        }
+      }
     };
-    audio.addEventListener('ended', cleanup);
-    audio.addEventListener('error', cleanup);
 
-    this.startAudioPlayback(record);
+    const cached = this.audioBuffers.get(this.resolve(src));
+    if (cached) {
+      startWithBuffer(cached);
+    } else {
+      this.loadAudioBuffer(src)
+        .then(startWithBuffer)
+        .catch((err) => {
+          if (record.ended) return;
+          console.warn('[MovieRuntime] 音频加载/解码失败:', src, err);
+          record.ended = true;
+          this.removeAudioRecord(record);
+        });
+    }
     return record;
   }
 
-  // 由 MoviePlayer 每帧调用：音频播放到绝对结束秒数 end 时停止并移除。
   updateAudios() {
-    if (this.audioRecords.size === 0) return;
-    for (const record of [...this.audioRecords]) {
-      if (record.ended || !(record.end > 0)) continue;
-      const audio = record.audio;
-      if (!audio) continue;
-      if (audio.currentTime >= record.end) {
-        record.ended = true;
-        this.removeAudioRecord(record, true);
-      }
-    }
+    // Web Audio AudioBufferSourceNode 原生支持 loopStart / loopEnd 区间循环。
   }
 
-  startAudioPlayback(record) {
-    if (!record || record.ended) return;
-    if (this.audioPaused) {
-      record.pausedByPlayer = true;
-      return;
-    }
-    const promise = record.audio.play();
-    if (!promise || typeof promise.catch !== 'function') return;
-    promise.catch((err) => {
-      if (err && err.name === 'AbortError') return;
-      if (record.ended || !this.audioRecords.has(record)) return;
-      const label = record.kind === 'music' ? '音乐' : '音效';
-      console.warn(`[MovieRuntime] 播放${label}失败:`, record.src, err);
-      if (err && err.name === 'NotAllowedError') {
-        if (this.onAudioBlocked) this.onAudioBlocked(err);
-        return;
+  stopAudioSource(record) {
+    if (!record) return;
+    if (record.source) {
+      record.source.onended = null;
+      try {
+        record.source.stop();
+      } catch (err) {
+        // ignore
       }
-      record.ended = true;
-      this.removeAudioRecord(record, false);
-    });
+      try {
+        record.source.disconnect();
+      } catch (err) {
+        // ignore
+      }
+      record.source = null;
+    }
+    if (record.gain) {
+      try {
+        record.gain.disconnect();
+      } catch (err) {
+        // ignore
+      }
+      record.gain = null;
+    }
   }
 
   playSound(srcOrOptions, maybeOptions = {}) {
@@ -677,42 +762,75 @@ class MovieRuntime {
     return this.createAudioRecord('sound', options);
   }
 
+  // 调度旧音乐停止：与新音乐 start 使用同一个 when；有 crossfade 时在 when 前完成 gain 淡出。
+  scheduleMusicStop(record, when, crossfade = 0) {
+    if (!record || record.ended) return;
+    if (!record.source) {
+      // 旧音乐还在加载，直接移除，避免稍后启动后与新音乐重叠。
+      this.removeAudioRecord(record);
+      return;
+    }
+    const fade = Math.max(0, crossfade || 0);
+    const source = record.source;
+    const gainNode = record.gain;
+    if (fade > 0 && gainNode && gainNode.gain) {
+      const param = gainNode.gain;
+      const fadeStart = Math.max(0, when - fade);
+      try {
+        if (typeof param.cancelAndHoldAtTime === 'function') {
+          param.cancelAndHoldAtTime(fadeStart);
+        } else {
+          const current = param.value;
+          if (typeof param.cancelScheduledValues === 'function') param.cancelScheduledValues(fadeStart);
+          param.setValueAtTime(current, fadeStart);
+        }
+        param.linearRampToValueAtTime(0, when);
+      } catch (err) {
+        // ignore
+      }
+    }
+    source.onended = () => {
+      this.removeAudioRecord(record);
+    };
+    try {
+      source.stop(when);
+    } catch (err) {
+      this.removeAudioRecord(record);
+    }
+  }
+
   playMusic(srcOrOptions, loop = false) {
     const options = typeof srcOrOptions === 'object' && srcOrOptions !== null
       ? { ...srcOrOptions }
       : { src: srcOrOptions, loop };
-    this.stopMusic();
-    if (!options.src) return null;
+    if (!options.src) {
+      this.stopMusic();
+      return null;
+    }
+    const previousMusic = [...this.audioRecords]
+      .filter((record) => record.kind === 'music' && !record.ended);
+    let crossfade = DEFAULT_MUSIC_CROSSFADE;
+    if (options.crossfade !== undefined && options.crossfade !== null && options.crossfade !== '') {
+      const value = Number(options.crossfade);
+      crossfade = Number.isFinite(value) ? Math.max(0, value) : DEFAULT_MUSIC_CROSSFADE;
+    }
+    options.crossfade = crossfade;
+    options.previousMusic = previousMusic;
     return this.createAudioRecord('music', options);
   }
 
-  removeAudioRecord(record, resetPosition = true) {
+  removeAudioRecord(record) {
     if (!record) return false;
     const removed = this.audioRecords.delete(record);
     if (this.music === record) this.music = null;
-    record.pausedByPlayer = false;
-    const audio = record.audio;
-    if (audio) {
-      try {
-        audio.pause();
-      } catch (err) {
-        // ignore
-      }
-      if (resetPosition) {
-        try {
-          audio.currentTime = 0;
-        } catch (err) {
-          // ignore
-        }
-      }
-    }
+    record.ended = true;
+    this.stopAudioSource(record);
     return removed;
   }
 
   hideAudio(record) {
     if (!record) return false;
-    record.ended = true;
-    return this.removeAudioRecord(record, true);
+    return this.removeAudioRecord(record);
   }
 
   findAudiosById(id) {
@@ -724,35 +842,27 @@ class MovieRuntime {
   removeAudiosById(id) {
     const records = this.findAudiosById(id);
     for (const record of records) {
-      record.ended = true;
-      this.removeAudioRecord(record, true);
+      this.removeAudioRecord(record);
     }
     return records.length;
   }
 
   stopMusic() {
     for (const record of [...this.audioRecords]) {
-      if (record.kind === 'music') {
-        record.ended = true;
-        this.removeAudioRecord(record, true);
-      }
+      if (record.kind === 'music') this.removeAudioRecord(record);
     }
     this.music = null;
   }
 
   stopSounds() {
     for (const record of [...this.audioRecords]) {
-      if (record.kind === 'sound') {
-        record.ended = true;
-        this.removeAudioRecord(record, true);
-      }
+      if (record.kind === 'sound') this.removeAudioRecord(record);
     }
   }
 
   clearAudios() {
     for (const record of [...this.audioRecords]) {
-      record.ended = true;
-      this.removeAudioRecord(record, true);
+      this.removeAudioRecord(record);
     }
     this.audioRecords.clear();
     this.music = null;
@@ -760,31 +870,28 @@ class MovieRuntime {
 
   pauseAudio() {
     this.audioPaused = true;
-    for (const record of this.audioRecords) {
-      if (record.ended) continue;
-      record.pausedByPlayer = true;
-      try {
-        record.audio.pause();
-      } catch (err) {
-        // ignore
-      }
+    this.clock.pause();
+    const ctx = this.clock.audioContext;
+    if (ctx && ctx.state === 'running' && typeof ctx.suspend === 'function') {
+      ctx.suspend().catch(() => {});
     }
   }
 
   resumeAudio() {
     this.audioPaused = false;
-    for (const record of [...this.audioRecords]) {
-      if (!record.pausedByPlayer) continue;
-      record.pausedByPlayer = false;
-      if (record.ended) continue;
-      this.startAudioPlayback(record);
+    this.clock.resume();
+    const ctx = this.clock.audioContext;
+    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+      ctx.resume().catch(() => {});
     }
   }
 
   clearAudioPause() {
     this.audioPaused = false;
-    for (const record of this.audioRecords) {
-      record.pausedByPlayer = false;
+    this.clock.resume();
+    const ctx = this.clock.audioContext;
+    if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+      ctx.resume().catch(() => {});
     }
   }
 
