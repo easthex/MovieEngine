@@ -7,9 +7,9 @@
 // duration 缺省或为 0 时：循环动画持续播放（有子 tween 时等待 tween 完成），
 // 非循环动画播放一遍后停在最后一帧并完成（有子 tween 时同时等待 tween）。
 
-import { MovieActionVisual } from './MovieActionVisual.js?v=20261226125406';
-import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261226125406';
-import { movieRuntime } from './MovieRuntime.js?v=20261226125406';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261226131554';
+import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261226131554';
+import { movieRuntime } from './MovieRuntime.js?v=20261226131554';
 
 export class MovieActionSprite extends MovieActionVisual {
   constructor(xmlNode = null) {

@@ -5,7 +5,7 @@
 // - concurrent 的 movie 与当前 movie 并发执行
 // - movie 完成后触发回调，并继续执行下一个等待的 movie
 
-import { movieRuntime } from './MovieRuntime.js?v=20261226125406';
+import { movieRuntime } from './MovieRuntime.js?v=20261226131554';
 
 export class MoviePlayer {
   constructor(runtime = movieRuntime) {

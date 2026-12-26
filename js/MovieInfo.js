@@ -10,8 +10,8 @@ import {
   readXmlInt,
   readXmlBool,
   annotateXmlLines,
-} from './MovieNode.js?v=20261226125406';
-import { MovieClip } from './MovieClip.js?v=20261226125406';
+} from './MovieNode.js?v=20261226131554';
+import { MovieClip } from './MovieClip.js?v=20261226131554';
 
 export class MovieInfo extends MovieNode {
   constructor(id = '', concurrent = false) {
