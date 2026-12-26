@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Movie 全屏播放</title>
-  <link rel="stylesheet" href="css/style.css?v=20261226122509">
+  <link rel="stylesheet" href="css/style.css?v=20261226125406">
   <script>
     window.__cssReady = new Promise(function (resolve) {
       var link = document.querySelector("link[rel=\"stylesheet\"]");
@@ -21,6 +21,11 @@
     html, body { margin: 0; background: #000; color: #e6e9ef; font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif; }
     .hidden { display: none !important; }
     .play-overlay { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: rgba(0, 0, 0, 0.8); }
+    #start-overlay { z-index: 30; background: rgba(0, 0, 0, 0.72); }
+    .big-play-btn { width: 112px; height: 112px; padding: 0; display: flex; align-items: center; justify-content: center; border: 1px solid #2d6cdf; border-radius: 999px; background: #2d6cdf; color: #fff; cursor: pointer; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); }
+    .big-play-icon { display: block; margin-left: 7px; font-size: 48px; line-height: 1; }
+    .play-start-title { font-size: 20px; font-weight: 600; color: #fff; }
+    .play-tip { font-size: 13px; color: #9aa4b2; }
     .play-loading-box { width: min(440px, 80vw); text-align: center; }
     .play-title { font-size: 18px; font-weight: 600; margin-bottom: 14px; color: #e6e9ef; }
     .progress { height: 10px; background: #12151b; border: 1px solid #3a4353; border-radius: 999px; overflow: hidden; }
@@ -42,16 +47,19 @@
   </div>
 
   <div class="play-overlay hidden" id="start-overlay">
-    <button class="big-play-btn" id="start-btn" type="button">▶ 点击开始播放</button>
+    <button class="big-play-btn" id="start-btn" type="button" aria-label="开始播放">
+      <span class="big-play-icon" aria-hidden="true">▶</span>
+    </button>
+    <div class="play-start-title">点击开始播放</div>
     <div class="play-tip">浏览器需要一次点击才能播放声音</div>
   </div>
 
   <div class="play-controls" id="play-controls">
     <button id="replay-btn" type="button">重播</button>
     <button id="fullscreen-btn" type="button">全屏</button>
-    <a class="control-link" href="edit.html?v=20261226122509">编辑页</a>
-    <a class="control-link" href="sprite.html?v=20261226122509">精灵调试</a>
-    <a class="control-link" href="index.html?v=20261226122509">首页</a>
+    <a class="control-link" href="edit.html?v=20261226125406">编辑页</a>
+    <a class="control-link" href="sprite.html?v=20261226125406">精灵调试</a>
+    <a class="control-link" href="index.html?v=20261226125406">首页</a>
   </div>
 
   <script>
@@ -59,7 +67,44 @@
       document.getElementById('loading-title').textContent = '请通过 HTTP 服务打开页面（node server.js）';
       document.getElementById('progress-text').textContent = '不能直接双击 play.html';
     }
+
+    (function () {
+      var startOverlay = document.getElementById('start-overlay');
+      var loadingOverlay = document.getElementById('loading-overlay');
+      var progressText = document.getElementById('progress-text');
+      var progressBar = document.getElementById('progress-bar');
+      var started = false;
+
+      function showStartWhenReady() {
+        if (started) return;
+        var text = progressText ? progressText.textContent || '' : '';
+        var width = progressBar ? progressBar.style.width : '';
+        if (!text.startsWith('100%') && width !== '100%') return;
+        started = true;
+        if (loadingOverlay) loadingOverlay.classList.add('hidden');
+        if (loadingOverlay) loadingOverlay.style.display = 'none';
+        if (!startOverlay) return;
+        startOverlay.classList.remove('hidden');
+        startOverlay.style.display = 'flex';
+        startOverlay.style.visibility = 'visible';
+        startOverlay.style.opacity = '1';
+      }
+
+      if (progressText) {
+        new MutationObserver(showStartWhenReady).observe(progressText, {
+          childList: true,
+          characterData: true,
+          subtree: true
+        });
+      }
+      if (progressBar) {
+        new MutationObserver(showStartWhenReady).observe(progressBar, {
+          attributes: true,
+          attributeFilter: ['style']
+        });
+      }
+    })();
   </script>
-  <script type="module" src="js/play.js?v=20261226122509"></script>
+  <script type="module" src="js/play.js?v=20261226125406"></script>
 </body>
 </html>

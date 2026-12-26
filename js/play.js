@@ -2,19 +2,19 @@
 // 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/test1.xml），
 // 预加载当前 movie 及其跳转目标 movie 的全部资源并显示进度条，加载完成后播放。
 
-import { MoviePlayer } from './MoviePlayer.js?v=20261226122509';
-import { movieRuntime } from './MovieRuntime.js?v=20261226122509';
+import { MoviePlayer } from './MoviePlayer.js?v=20261226125406';
+import { movieRuntime } from './MovieRuntime.js?v=20261226125406';
 import {
   createLoadContext,
   loadMovieByRef,
   loadMovieDependencies,
   getCachedMovie,
-} from './MovieLoader.js?v=20261226122509';
+} from './MovieLoader.js?v=20261226125406';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261226122509';
+} from './MoviePreloader.js?v=20261226125406';
 
 const els = {
   stageCanvas: document.getElementById('stage-canvas'),
@@ -45,6 +45,7 @@ player.setMovieResolver((ref) => getCachedMovie(loadCtx, ref));
 let currentMovie = null;
 let audioBlocked = false;
 let hiddenAutoPaused = false;
+let hasAudioResources = false;
 
 function setProgress(percent, text) {
   const value = Math.max(0, Math.min(100, Number(percent) || 0));
@@ -58,6 +59,13 @@ function hideLoadingOverlay() {
 
 function showStartOverlay() {
   els.startOverlay.classList.remove('hidden');
+  els.startOverlay.style.display = 'flex';
+  els.startOverlay.style.visibility = 'visible';
+  els.startOverlay.style.opacity = '1';
+  requestAnimationFrame(() => {
+    els.startOverlay.classList.remove('hidden');
+    els.startOverlay.style.display = 'flex';
+  });
 }
 
 function hideStartOverlay() {
@@ -91,6 +99,23 @@ function startPlayback() {
   player.start();
 }
 
+async function unlockAndCheckAudio() {
+  const ctx = movieRuntime.ensureAudioContext();
+  if (!ctx) return false;
+  if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
+    try {
+      await ctx.resume();
+    } catch (err) {
+      return false;
+    }
+  }
+  return ctx.state === 'running';
+}
+
+async function preparePlayback() {
+  showStartOverlay();
+}
+
 async function main() {
   const mv = getMovieParam();
   if (!mv) {
@@ -113,6 +138,7 @@ async function main() {
     // 递归加载 choice option 指向的 movie，确保跳转目标资源也提前预加载
     const allMovies = await loadMovieDependencies(movie, loadCtx);
     const resources = collectResourcesFromMovies(allMovies);
+    hasAudioResources = resources.some((resource) => resource.type === 'audio');
 
     els.loadingTitle.textContent = `正在加载资源 (${resources.length}) ...`;
     setProgress(0, `0% (0/${resources.length})`);
@@ -128,7 +154,7 @@ async function main() {
     await new Promise((resolve) => setTimeout(resolve, 120));
     hideLoadingOverlay();
     currentMovie = movie;
-    startPlayback();
+    await preparePlayback();
   } catch (err) {
     console.error(err);
     showError(err.message);
@@ -143,12 +169,15 @@ movieRuntime.onAudioBlocked = () => {
   showStartOverlay();
 };
 
-els.startBtn.addEventListener('click', () => {
-  startPlayback();
+els.startBtn.addEventListener('click', async () => {
+  const canPlayAudio = !hasAudioResources || await unlockAndCheckAudio();
+  if (canPlayAudio) {
+    startPlayback();
+  }
 });
 
 els.replayBtn.addEventListener('click', () => {
-  startPlayback();
+  preparePlayback();
 });
 
 document.addEventListener('visibilitychange', () => {

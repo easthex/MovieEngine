@@ -295,6 +295,12 @@ input[type="file"] {
   display: none;
 }
 
+#start-overlay {
+  z-index: 30;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(2px);
+}
+
 .play-loading-box {
   width: min(440px, 80vw);
   text-align: center;
@@ -318,17 +324,35 @@ input[type="file"] {
 }
 
 .big-play-btn {
-  font-size: 20px;
-  padding: 16px 36px;
+  width: 112px;
+  height: 112px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   border-radius: 999px;
-  background: #2d6cdf;
-  border-color: #2d6cdf;
+  background: #576277;
+  border-color: #dfe1e6;
   color: #fff;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
 .big-play-btn:hover {
   background: #3b7cf0;
   border-color: #3b7cf0;
+}
+
+.big-play-icon {
+  display: block;
+  margin-left: 7px;
+  font-size: 48px;
+  line-height: 1;
+}
+
+.play-start-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #fff;
 }
 
 .play-tip {
