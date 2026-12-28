@@ -2,8 +2,8 @@
 // 对应 C++ 中 KERNEL 提供的音频、场景、图片显示等运行时能力。
 // 图片使用 Canvas 2D 渲染，舞台逻辑分辨率为 960x540。
 
-import { parseSpriteXml } from './SpriteDef.js?v=20261228035030';
-import { MovieClock } from './MovieClock.js?v=20261228035030';
+import { parseSpriteXml } from './SpriteDef.js?v=20261228080049';
+import { MovieClock } from './MovieClock.js?v=20261228080049';
 
 const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
@@ -195,6 +195,10 @@ class MovieRuntime {
     const opacity = Number.isFinite(record.opacity) ? record.opacity : 1;
     if (opacity <= 0) return;
     const scale = Number.isFinite(record.scale) ? record.scale : 1;
+    const scaleX = Number.isFinite(record.scaleX) ? record.scaleX : 1;
+    const scaleY = Number.isFinite(record.scaleY) ? record.scaleY : 1;
+    const skewX = Number.isFinite(record.skewX) ? record.skewX : 0;
+    const skewY = Number.isFinite(record.skewY) ? record.skewY : 0;
     const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
     const offsetX = Number.isFinite(record.offsetX) ? record.offsetX : 0;
     const offsetY = Number.isFinite(record.offsetY) ? record.offsetY : 0;
@@ -202,7 +206,19 @@ class MovieRuntime {
     ctx.globalAlpha *= opacity;
     ctx.translate(record.x + w / 2 + offsetX, record.y + h / 2 + offsetY);
     if (rotation) ctx.rotate((rotation * Math.PI) / 180);
-    if (scale !== 1) ctx.scale(scale, scale);
+    if (skewX || skewY) {
+      ctx.transform(
+        1,
+        Math.tan((skewY * Math.PI) / 180),
+        Math.tan((skewX * Math.PI) / 180),
+        1,
+        0,
+        0,
+      );
+    }
+    const finalScaleX = scale * scaleX;
+    const finalScaleY = scale * scaleY;
+    if (finalScaleX !== 1 || finalScaleY !== 1) ctx.scale(finalScaleX, finalScaleY);
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
     ctx.restore();
   }
@@ -214,6 +230,10 @@ class MovieRuntime {
     const opacity = Number.isFinite(record.opacity) ? record.opacity : 1;
     if (opacity <= 0) return;
     const scale = Number.isFinite(record.scale) ? record.scale : 1;
+    const scaleX = Number.isFinite(record.scaleX) ? record.scaleX : 1;
+    const scaleY = Number.isFinite(record.scaleY) ? record.scaleY : 1;
+    const skewX = Number.isFinite(record.skewX) ? record.skewX : 0;
+    const skewY = Number.isFinite(record.skewY) ? record.skewY : 0;
     const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
     const offsetX = Number.isFinite(record.offsetX) ? record.offsetX : 0;
     const offsetY = Number.isFinite(record.offsetY) ? record.offsetY : 0;
@@ -221,7 +241,17 @@ class MovieRuntime {
     ctx.globalAlpha *= opacity;
     ctx.translate(record.x + offsetX, record.y + offsetY);
     if (rotation) ctx.rotate((rotation * Math.PI) / 180);
-    ctx.scale(record.flipX ? -scale : scale, scale);
+    if (skewX || skewY) {
+      ctx.transform(
+        1,
+        Math.tan((skewY * Math.PI) / 180),
+        Math.tan((skewX * Math.PI) / 180),
+        1,
+        0,
+        0,
+      );
+    }
+    ctx.scale((record.flipX ? -1 : 1) * scale * scaleX, scale * scaleY);
     ctx.drawImage(
       img,
       frame.x, frame.y, frame.width, frame.height,
@@ -236,6 +266,10 @@ class MovieRuntime {
     const opacity = Number.isFinite(record.opacity) ? record.opacity : 1;
     if (opacity <= 0) return;
     const scale = Number.isFinite(record.scale) ? record.scale : 1;
+    const scaleX = Number.isFinite(record.scaleX) ? record.scaleX : 1;
+    const scaleY = Number.isFinite(record.scaleY) ? record.scaleY : 1;
+    const skewX = Number.isFinite(record.skewX) ? record.skewX : 0;
+    const skewY = Number.isFinite(record.skewY) ? record.skewY : 0;
     const rotation = Number.isFinite(record.rotation) ? record.rotation : 0;
     const offsetX = Number.isFinite(record.offsetX) ? record.offsetX : 0;
     const offsetY = Number.isFinite(record.offsetY) ? record.offsetY : 0;
@@ -251,7 +285,19 @@ class MovieRuntime {
     ctx.globalAlpha *= opacity;
     ctx.translate(x + offsetX, y + offsetY);
     if (rotation) ctx.rotate((rotation * Math.PI) / 180);
-    if (scale !== 1) ctx.scale(scale, scale);
+    if (skewX || skewY) {
+      ctx.transform(
+        1,
+        Math.tan((skewY * Math.PI) / 180),
+        Math.tan((skewX * Math.PI) / 180),
+        1,
+        0,
+        0,
+      );
+    }
+    const finalScaleX = scale * scaleX;
+    const finalScaleY = scale * scaleY;
+    if (finalScaleX !== 1 || finalScaleY !== 1) ctx.scale(finalScaleX, finalScaleY);
     ctx.font = buildTextFont(record);
     ctx.fillStyle = record.color || DEFAULT_TEXT_COLOR;
     ctx.textAlign = align;
@@ -1021,6 +1067,10 @@ class MovieRuntime {
       x: Number.isFinite(options.x) ? options.x : 0,
       y: Number.isFinite(options.y) ? options.y : 0,
       scale: Number.isFinite(options.scale) ? options.scale : 1,
+      scaleX: Number.isFinite(options.scaleX) ? options.scaleX : 1,
+      scaleY: Number.isFinite(options.scaleY) ? options.scaleY : 1,
+      skewX: Number.isFinite(options.skewX) ? options.skewX : 0,
+      skewY: Number.isFinite(options.skewY) ? options.skewY : 0,
       flipX: !!options.flipX,
       opacity: Number.isFinite(options.opacity) ? options.opacity : 1,
       rotation: Number.isFinite(options.rotation) ? options.rotation : 0,
@@ -1093,6 +1143,10 @@ class MovieRuntime {
     if (has('x')) record.x = Number.isFinite(options.x) ? options.x : 0;
     if (has('y')) record.y = Number.isFinite(options.y) ? options.y : 0;
     if (has('scale')) record.scale = Number.isFinite(options.scale) ? options.scale : 1;
+    if (has('scaleX')) record.scaleX = Number.isFinite(options.scaleX) ? options.scaleX : 1;
+    if (has('scaleY')) record.scaleY = Number.isFinite(options.scaleY) ? options.scaleY : 1;
+    if (has('skewX')) record.skewX = Number.isFinite(options.skewX) ? options.skewX : 0;
+    if (has('skewY')) record.skewY = Number.isFinite(options.skewY) ? options.skewY : 0;
     if (has('facing')) record.flipX = !!options.flipX;
     if (has('opacity')) record.opacity = Number.isFinite(options.opacity) ? options.opacity : 1;
     if (has('rotation')) record.rotation = Number.isFinite(options.rotation) ? options.rotation : 0;
@@ -1225,6 +1279,10 @@ class MovieRuntime {
       opacity: Number.isFinite(options.opacity) ? options.opacity : 1,
       rotation: Number.isFinite(options.rotation) ? options.rotation : 0,
       scale: Number.isFinite(options.scale) ? options.scale : 1,
+      scaleX: Number.isFinite(options.scaleX) ? options.scaleX : 1,
+      scaleY: Number.isFinite(options.scaleY) ? options.scaleY : 1,
+      skewX: Number.isFinite(options.skewX) ? options.skewX : 0,
+      skewY: Number.isFinite(options.skewY) ? options.skewY : 0,
       offsetX: Number.isFinite(options.offsetX) ? options.offsetX : 0,
       offsetY: Number.isFinite(options.offsetY) ? options.offsetY : 0,
       owner,
@@ -1276,6 +1334,10 @@ class MovieRuntime {
     if (has('opacity')) record.opacity = Number.isFinite(options.opacity) ? options.opacity : 1;
     if (has('rotation')) record.rotation = Number.isFinite(options.rotation) ? options.rotation : 0;
     if (has('scale')) record.scale = Number.isFinite(options.scale) ? options.scale : 1;
+    if (has('scaleX')) record.scaleX = Number.isFinite(options.scaleX) ? options.scaleX : 1;
+    if (has('scaleY')) record.scaleY = Number.isFinite(options.scaleY) ? options.scaleY : 1;
+    if (has('skewX')) record.skewX = Number.isFinite(options.skewX) ? options.skewX : 0;
+    if (has('skewY')) record.skewY = Number.isFinite(options.skewY) ? options.skewY : 0;
     if (has('offsetX')) record.offsetX = Number.isFinite(options.offsetX) ? options.offsetX : 0;
     if (has('offsetY')) record.offsetY = Number.isFinite(options.offsetY) ? options.offsetY : 0;
     if (!partial) {
@@ -1314,6 +1376,10 @@ class MovieRuntime {
       opacity: Number.isFinite(options.opacity) ? options.opacity : 1,
       rotation: Number.isFinite(options.rotation) ? options.rotation : 0,
       scale: Number.isFinite(options.scale) ? options.scale : 1,
+      scaleX: Number.isFinite(options.scaleX) ? options.scaleX : 1,
+      scaleY: Number.isFinite(options.scaleY) ? options.scaleY : 1,
+      skewX: Number.isFinite(options.skewX) ? options.skewX : 0,
+      skewY: Number.isFinite(options.skewY) ? options.skewY : 0,
       offsetX: Number.isFinite(options.offsetX) ? options.offsetX : 0,
       offsetY: Number.isFinite(options.offsetY) ? options.offsetY : 0,
       owner,
@@ -1376,6 +1442,10 @@ class MovieRuntime {
     if (has('opacity')) record.opacity = Number.isFinite(options.opacity) ? options.opacity : 1;
     if (has('rotation')) record.rotation = Number.isFinite(options.rotation) ? options.rotation : 0;
     if (has('scale')) record.scale = Number.isFinite(options.scale) ? options.scale : 1;
+    if (has('scaleX')) record.scaleX = Number.isFinite(options.scaleX) ? options.scaleX : 1;
+    if (has('scaleY')) record.scaleY = Number.isFinite(options.scaleY) ? options.scaleY : 1;
+    if (has('skewX')) record.skewX = Number.isFinite(options.skewX) ? options.skewX : 0;
+    if (has('skewY')) record.skewY = Number.isFinite(options.skewY) ? options.skewY : 0;
     if (has('offsetX')) record.offsetX = Number.isFinite(options.offsetX) ? options.offsetX : 0;
     if (has('offsetY')) record.offsetY = Number.isFinite(options.offsetY) ? options.offsetY : 0;
     this.scheduleRender();
@@ -1384,7 +1454,7 @@ class MovieRuntime {
 
   setElementProperty(record, property, value) {
     if (!record || !Number.isFinite(value)) return false;
-    const allowed = new Set(['x', 'y', 'width', 'height', 'size', 'strokeWidth', 'strokeOpacity', 'opacity', 'rotation', 'scale', 'offsetX', 'offsetY']);
+    const allowed = new Set(['x', 'y', 'width', 'height', 'size', 'strokeWidth', 'strokeOpacity', 'opacity', 'rotation', 'scale', 'scaleX', 'scaleY', 'skewX', 'skewY', 'offsetX', 'offsetY']);
     if (!allowed.has(property)) return false;
     record[property] = value;
     this.scheduleRender();

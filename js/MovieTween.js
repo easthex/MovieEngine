@@ -2,13 +2,15 @@
 // Tween 是可视化 action 的成员对象，不是独立 action。
 // 负责单个属性的时间插值，具体属性写入由外层 action 完成。
 
-import { applyEasing } from './MovieEasing.js?v=20261228035030';
+import { applyEasing } from './MovieEasing.js?v=20261228080049';
 import {
   xmlChildren,
   xmlLocalName,
   readXmlString,
   readXmlFloat,
-} from './MovieNode.js?v=20261228035030';
+  readXmlInt,
+  readXmlBool,
+} from './MovieNode.js?v=20261228080049';
 
 const PROPERTY_DEFAULTS = {
   x: 0,
@@ -21,6 +23,10 @@ const PROPERTY_DEFAULTS = {
   opacity: 1,
   rotation: 0,
   scale: 1,
+  scaleX: 1,
+  scaleY: 1,
+  skewX: 0,
+  skewY: 0,
   offsetX: 0,
   offsetY: 0,
 };
@@ -42,6 +48,8 @@ export class Tween {
     this.duration = Number.isFinite(options.duration) && options.duration > 0 ? options.duration : 0;
     this.delay = Number.isFinite(options.delay) && options.delay > 0 ? options.delay : 0;
     this.easing = options.easing || 'linear';
+    this.repeat = Number.isFinite(options.repeat) && options.repeat > 0 ? Math.max(1, Math.floor(options.repeat)) : 1;
+    this.yoyo = !!options.yoyo;
     this.elapsed = 0;
     this.completed = false;
   }
@@ -52,22 +60,31 @@ export class Tween {
   }
 
   getTotalDuration() {
-    return this.delay + this.duration;
+    return this.delay + this.duration * this.repeat;
   }
 
   valueAt(elapsed) {
     if (elapsed < this.delay) return this.from;
     if (!(this.duration > 0)) return this.to;
-    const t = Math.min(1, (elapsed - this.delay) / this.duration);
+    const activeElapsed = elapsed - this.delay;
+    const totalDuration = this.duration * this.repeat;
+    if (activeElapsed >= totalDuration) {
+      const lastCycle = this.repeat - 1;
+      const reversed = this.yoyo && lastCycle % 2 === 1;
+      return reversed ? this.from : this.to;
+    }
+    const cycle = Math.min(this.repeat - 1, Math.floor(activeElapsed / this.duration));
+    let t = (activeElapsed - cycle * this.duration) / this.duration;
+    if (this.yoyo && cycle % 2 === 1) t = 1 - t;
     const eased = applyEasing(this.easing, t);
     return this.from + (this.to - this.from) * eased;
   }
 
   update(elapse) {
-    if (this.completed) return this.to;
+    if (this.completed) return this.valueAt(this.getTotalDuration());
     this.elapsed += elapse;
     const value = this.valueAt(this.elapsed);
-    if (this.elapsed >= this.delay + this.duration) {
+    if (this.elapsed >= this.getTotalDuration()) {
       this.completed = true;
     }
     return value;
@@ -94,9 +111,13 @@ export function parseTweenDescriptors(xmlNode) {
       easing: readXmlString(child, 'easing', 'linear'),
       effect: readXmlString(child, 'effect', ''),
       direction: readXmlString(child, 'direction', 'left'),
+      hasDistance: child.hasAttribute('distance'),
       distance: readXmlFloat(child, 'distance', 100),
       scaleFrom: readXmlFloat(child, 'scaleFrom', 0.5),
       rotateFrom: readXmlFloat(child, 'rotateFrom', -180),
+      skewFrom: readXmlFloat(child, 'skewFrom', 8),
+      repeat: Math.max(1, readXmlInt(child, 'repeat', 1)),
+      yoyo: readXmlBool(child, 'yoyo', false),
     });
   }
   return descriptors;
@@ -119,9 +140,13 @@ export function createTweenDescriptorFromAttrs(xmlNode, defaults = {}) {
     easing: readXmlString(xmlNode, 'easing', defaults.easing || 'linear'),
     effect: readXmlString(xmlNode, 'effect', ''),
     direction: readXmlString(xmlNode, 'direction', 'left'),
+    hasDistance: xmlNode.hasAttribute('distance'),
     distance: readXmlFloat(xmlNode, 'distance', 100),
     scaleFrom: readXmlFloat(xmlNode, 'scaleFrom', 0.5),
     rotateFrom: readXmlFloat(xmlNode, 'rotateFrom', -180),
+    skewFrom: readXmlFloat(xmlNode, 'skewFrom', 8),
+    repeat: Math.max(1, readXmlInt(xmlNode, 'repeat', 1)),
+    yoyo: readXmlBool(xmlNode, 'yoyo', false),
   };
 }
 
@@ -130,6 +155,10 @@ export function expandTweenDescriptor(descriptor, record) {
   const duration = Number.isFinite(descriptor.duration) && descriptor.duration > 0 ? descriptor.duration : 0;
   const delay = Number.isFinite(descriptor.delay) && descriptor.delay > 0 ? descriptor.delay : 0;
   const easing = descriptor.easing || 'linear';
+  const repeat = Number.isFinite(descriptor.repeat) && descriptor.repeat > 0
+    ? Math.max(1, Math.floor(descriptor.repeat))
+    : 1;
+  const yoyo = !!descriptor.yoyo;
   const make = (property, from, to) => ({
     property,
     from: Number.isFinite(from) ? from : getRecordProperty(record, property),
@@ -137,6 +166,8 @@ export function expandTweenDescriptor(descriptor, record) {
     duration,
     delay,
     easing,
+    repeat,
+    yoyo,
   });
 
   const effect = descriptor.effect || '';
@@ -161,6 +192,25 @@ export function expandTweenDescriptor(descriptor, record) {
     if (effect === 'spinIn') {
       const rotateFrom = Number.isFinite(descriptor.rotateFrom) ? descriptor.rotateFrom : -180;
       return [make('opacity', 0, 1), make('rotation', rotateFrom, 0)];
+    }
+    if (effect === 'flipInX') {
+      return [make('opacity', 0, 1), make('scaleX', 0, 1)];
+    }
+    if (effect === 'flipInY') {
+      return [make('opacity', 0, 1), make('scaleY', 0, 1)];
+    }
+    if (effect === 'shake') {
+      const distance = descriptor.hasDistance && Number.isFinite(descriptor.distance)
+        ? descriptor.distance
+        : 10;
+      return [
+        make('offsetX', 0, distance),
+        make('offsetY', 0, distance * 0.5),
+      ];
+    }
+    if (effect === 'wobble') {
+      const skewFrom = Number.isFinite(descriptor.skewFrom) ? descriptor.skewFrom : 8;
+      return [make('skewX', 0, skewFrom)];
     }
     console.warn(`[MovieTween] 未知的入场效果: ${effect}`);
     return [];
@@ -197,9 +247,12 @@ export function tweenDescriptorToXml(descriptor) {
   if (descriptor.effect) {
     add('effect', descriptor.effect);
     if (descriptor.direction && descriptor.direction !== 'left') add('direction', descriptor.direction);
-    if (Number.isFinite(descriptor.distance) && descriptor.distance !== 100) add('distance', descriptor.distance);
+    if (descriptor.hasDistance || (Number.isFinite(descriptor.distance) && descriptor.distance !== 100)) {
+      add('distance', descriptor.distance);
+    }
     if (Number.isFinite(descriptor.scaleFrom) && descriptor.scaleFrom !== 0.5) add('scaleFrom', descriptor.scaleFrom);
     if (Number.isFinite(descriptor.rotateFrom) && descriptor.rotateFrom !== -180) add('rotateFrom', descriptor.rotateFrom);
+    if (Number.isFinite(descriptor.skewFrom) && descriptor.skewFrom !== 8) add('skewFrom', descriptor.skewFrom);
   } else {
     add('property', descriptor.property);
     if (descriptor.hasFrom) add('from', descriptor.from);
@@ -208,5 +261,7 @@ export function tweenDescriptorToXml(descriptor) {
   if (descriptor.duration) add('duration', descriptor.duration);
   if (descriptor.delay) add('delay', descriptor.delay);
   if (descriptor.easing && descriptor.easing !== 'linear') add('easing', descriptor.easing);
+  if (Number.isFinite(descriptor.repeat) && descriptor.repeat > 1) add('repeat', descriptor.repeat);
+  if (descriptor.yoyo) add('yoyo', 'true');
   return `<tween${attrs.length ? ` ${attrs.join(' ')}` : ''} />`;
 }

@@ -1,13 +1,14 @@
 // MovieActionImage.js
 // 显示图片。
-// 属性：src、x、y、width、height、duration、delay、id、mode、opacity、rotation、scale、offsetX、offsetY。
+// 属性：src、x、y、width、height、duration、delay、id、mode、opacity、rotation、
+//       scale、scaleX、scaleY、skewX、skewY、offsetX、offsetY。
 // 子节点：<tween>。
 // duration > 0 时显示指定秒数后移除并完成；
 // duration 缺省或为 0 时图片保持显示，有子 tween 时等待 tween 完成，否则立即完成。
 
-import { MovieActionVisual } from './MovieActionVisual.js?v=20261228035030';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261228035030';
-import { movieRuntime } from './MovieRuntime.js?v=20261228035030';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261228080049';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261228080049';
+import { movieRuntime } from './MovieRuntime.js?v=20261228080049';
 
 export class MovieActionImage extends MovieActionVisual {
   constructor(xmlNode = null) {
@@ -78,6 +79,10 @@ export class MovieActionImage extends MovieActionVisual {
       opacity: this.opacity,
       rotation: this.rotation,
       scale: this.scale,
+      scaleX: this.scaleX,
+      scaleY: this.scaleY,
+      skewX: this.skewX,
+      skewY: this.skewY,
       offsetX: this.offsetX,
       offsetY: this.offsetY,
     }, owner);

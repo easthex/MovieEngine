@@ -1,15 +1,15 @@
 // MovieActionSprite.js
 // 播放序列帧精灵动画。
 // 属性：src、x、y、animation、facing、scale、loop、duration、delay、id、
-//       mode、opacity、rotation、offsetX、offsetY。
+//       mode、opacity、rotation、scaleX、scaleY、skewX、skewY、offsetX、offsetY。
 // 子节点：<tween>。
 // duration > 0 时播放指定秒数后移除并完成；
 // duration 缺省或为 0 时：循环动画持续播放（有子 tween 时等待 tween 完成），
 // 非循环动画播放一遍后停在最后一帧并完成（有子 tween 时同时等待 tween）。
 
-import { MovieActionVisual } from './MovieActionVisual.js?v=20261228035030';
-import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261228035030';
-import { movieRuntime } from './MovieRuntime.js?v=20261228035030';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261228080049';
+import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261228080049';
+import { movieRuntime } from './MovieRuntime.js?v=20261228080049';
 
 export class MovieActionSprite extends MovieActionVisual {
   constructor(xmlNode = null) {
@@ -123,6 +123,10 @@ export class MovieActionSprite extends MovieActionVisual {
       y: this.y,
       animation: this.animation,
       scale: this.scale,
+      scaleX: this.scaleX,
+      scaleY: this.scaleY,
+      skewX: this.skewX,
+      skewY: this.skewY,
       flipX: this.facing === 'left',
       opacity: this.opacity,
       rotation: this.rotation,

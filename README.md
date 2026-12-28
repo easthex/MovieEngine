@@ -94,6 +94,7 @@ python -m http.server 8080
 - `mv/test6.xml`：序列帧精灵示例
 - `mv/test7.xml`：Tween / 缓动 / Canvas Choice 综合测试
 - `mv/story1.xml`：背景图轮播（每 5 秒切换、随机入场效果、背景音乐 honglan.mp3）
+- `mv/npc.xml`：NPC 图片翻转 / 扭曲 / 抖动效果示例（npl001~npl003）
 - `mv/movies.json`：页面 movie 列表
 - `assets/`：示例图片和音频
 - `assets/sprite_wuchang.png`、`assets/sprite_wuchang.xml`：Q 版角色「无常」序列帧贴图与描述
@@ -138,7 +139,7 @@ python -m http.server 8080
 - `align`：`left` / `center` / `right`；`baseline`：`top` / `middle` / `bottom`
 - `width`：最大换行宽度，0 表示不自动换行；`lineHeight`：行高，缺省为 `size * 1.2`
 - `bold` / `italic`：是否加粗 / 斜体
-- 支持 `duration`、`mode`、`opacity`、`rotation`、`scale`、`offsetX`、`offsetY` 及子节点 `<tween>`
+- 支持 `duration`、`mode`、`opacity`、`rotation`、`scale`、`scaleX`、`scaleY`、`skewX`、`skewY`、`offsetX`、`offsetY` 及子节点 `<tween>`
 
 ## Tween / 缓动 / 入场效果
 
@@ -156,9 +157,10 @@ python -m http.server 8080
 ```
 
 - `property` / `from` / `to`：属性动画；`from` 缺省取启动时当前值，`to` 必填
-- `effect`：入场预设，支持 `fadeIn` / `flyIn` / `zoomIn` / `spinIn`
+- `effect`：入场/动效预设，支持 `fadeIn` / `flyIn` / `zoomIn` / `spinIn` / `flipInX` / `flipInY` / `shake` / `wobble`
 - `duration` / `delay` / `easing`：每个子 tween 独立配置
-- 支持的属性：`x`、`y`、`width`、`height`、`size`、`strokeWidth`、`strokeOpacity`、`opacity`、`rotation`（角度）、`scale`、`offsetX`、`offsetY`
+- `repeat` / `yoyo`：重复次数与往返播放，`shake` / `wobble` 常配合使用
+- 支持的属性：`x`、`y`、`width`、`height`、`size`、`strokeWidth`、`strokeOpacity`、`opacity`、`rotation`（角度）、`scale`、`scaleX`、`scaleY`、`skewX`、`skewY`（倾斜角度）、`offsetX`、`offsetY`
 - `image` / `text` / `sprite` 支持 `mode="replace|update"`（默认 `replace`）：`replace` 完整替换未写属性回默认值；`update` 只覆盖显式写出的属性，未写属性保留当前值
 - 同 id 再次声明会接管已有对象并停止旧 action 的 tween；`mode="update"` 不写子 tween 时表示停止旧 tween、保留当前属性
 - `move` 支持 `easing` 属性，例如 `<move target="ball" x="600" duration="2" easing="cubicInOut"/>`

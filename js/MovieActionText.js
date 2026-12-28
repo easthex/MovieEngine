@@ -2,14 +2,14 @@
 // Canvas 文本显示。
 // 属性：text、x、y、font、size、color、stroke-color、stroke-width、stroke-opacity、
 //       align、baseline、width、lineHeight、bold、italic、
-//       duration、delay、id、mode、opacity、rotation、scale、offsetX、offsetY。
+//       duration、delay、id、mode、opacity、rotation、scale、scaleX、scaleY、skewX、skewY、offsetX、offsetY。
 // 子节点：<tween>。
 // duration > 0 时显示指定秒数后移除并完成；
 // duration 缺省或为 0 时文本保持显示，有子 tween 时等待 tween 完成，否则立即完成。
 
-import { MovieActionVisual } from './MovieActionVisual.js?v=20261228035030';
-import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261228035030';
-import { movieRuntime } from './MovieRuntime.js?v=20261228035030';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261228080049';
+import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261228080049';
+import { movieRuntime } from './MovieRuntime.js?v=20261228080049';
 
 function escapeXmlAttr(value) {
   return String(value)
@@ -130,6 +130,10 @@ export class MovieActionText extends MovieActionVisual {
       opacity: this.opacity,
       rotation: this.rotation,
       scale: this.scale,
+      scaleX: this.scaleX,
+      scaleY: this.scaleY,
+      skewX: this.skewX,
+      skewY: this.skewY,
       offsetX: this.offsetX,
       offsetY: this.offsetY,
     }, owner);

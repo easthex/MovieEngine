@@ -38,5 +38,10 @@
     "id": "story1",
     "file": "mv/story1.xml",
     "name": "故事背景：每5秒切换背景图，随机入场效果"
+  },
+  {
+    "id": "npl",
+    "file": "mv/npc.xml",
+    "name": "NPC 图片翻转 / 扭曲 / 抖动示例"
   }
 ]

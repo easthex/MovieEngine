@@ -89,8 +89,11 @@
     <xs:annotation>
       <xs:documentation>
         可视化组件子节点 tween：单个属性插值或入场效果预设。
-        property 模式：property、from、to；effect 模式：effect、direction、distance、scaleFrom、rotateFrom。
-        通用属性：duration、delay、easing。
+        property 模式：property、from、to；effect 模式：effect、direction、distance、scaleFrom、rotateFrom、skewFrom。
+        通用属性：duration、delay、easing、repeat、yoyo。
+        property 支持：x、y、width、height、size、strokeWidth、strokeOpacity、opacity、rotation、
+        scale、scaleX、scaleY、skewX、skewY、offsetX、offsetY。
+        effect 支持：fadeIn、flyIn、zoomIn、spinIn、flipInX、flipInY、shake、wobble。
       </xs:documentation>
     </xs:annotation>
     <xs:attribute name="property" type="xs:string" />
@@ -116,6 +119,9 @@
     <xs:attribute name="distance" type="xs:float" />
     <xs:attribute name="scaleFrom" type="xs:float" />
     <xs:attribute name="rotateFrom" type="xs:float" />
+    <xs:attribute name="skewFrom" type="xs:float" />
+    <xs:attribute name="repeat" type="xs:int" />
+    <xs:attribute name="yoyo" type="xs:boolean" />
   </xs:complexType>
   <xs:group name="element_clip">
     <xs:choice>
@@ -425,6 +431,10 @@
                     </xs:documentation>
                   </xs:annotation>
                 </xs:attribute>
+                <xs:attribute name="scaleX" type="xs:float" />
+                <xs:attribute name="scaleY" type="xs:float" />
+                <xs:attribute name="skewX" type="xs:float" />
+                <xs:attribute name="skewY" type="xs:float" />
                 <xs:attribute name="loop">
                   <xs:annotation>
                     <xs:documentation>
@@ -507,6 +517,10 @@
                 <xs:attribute name="opacity" type="xs:float" />
                 <xs:attribute name="rotation" type="xs:float" />
                 <xs:attribute name="scale" type="xs:float" />
+                <xs:attribute name="scaleX" type="xs:float" />
+                <xs:attribute name="scaleY" type="xs:float" />
+                <xs:attribute name="skewX" type="xs:float" />
+                <xs:attribute name="skewY" type="xs:float" />
                 <xs:attribute name="offsetX" type="xs:float" />
                 <xs:attribute name="offsetY" type="xs:float" />
                 <xs:attribute name="effect" type="xs:string" />
@@ -560,6 +574,10 @@
                 <xs:attribute name="opacity" type="xs:float" />
                 <xs:attribute name="rotation" type="xs:float" />
                 <xs:attribute name="scale" type="xs:float" />
+                <xs:attribute name="scaleX" type="xs:float" />
+                <xs:attribute name="scaleY" type="xs:float" />
+                <xs:attribute name="skewX" type="xs:float" />
+                <xs:attribute name="skewY" type="xs:float" />
                 <xs:attribute name="offsetX" type="xs:float" />
                 <xs:attribute name="offsetY" type="xs:float" />
                 <xs:attribute name="x" type="xs:float">
@@ -638,6 +656,10 @@
                 <xs:attribute name="opacity" type="xs:float" />
                 <xs:attribute name="rotation" type="xs:float" />
                 <xs:attribute name="scale" type="xs:float" />
+                <xs:attribute name="scaleX" type="xs:float" />
+                <xs:attribute name="scaleY" type="xs:float" />
+                <xs:attribute name="skewX" type="xs:float" />
+                <xs:attribute name="skewY" type="xs:float" />
                 <xs:attribute name="offsetX" type="xs:float" />
                 <xs:attribute name="offsetY" type="xs:float" />
                 <xs:attribute name="x" type="xs:float" />
