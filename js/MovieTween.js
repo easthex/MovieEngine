@@ -2,7 +2,7 @@
 // Tween 是可视化 action 的成员对象，不是独立 action。
 // 负责单个属性的时间插值，具体属性写入由外层 action 完成。
 
-import { applyEasing } from './MovieEasing.js?v=20261229071502';
+import { applyEasing } from './MovieEasing.js?v=20261229094347';
 import {
   xmlChildren,
   xmlLocalName,
@@ -10,7 +10,7 @@ import {
   readXmlFloat,
   readXmlInt,
   readXmlBool,
-} from './MovieNode.js?v=20261229071502';
+} from './MovieNode.js?v=20261229094347';
 
 const PROPERTY_DEFAULTS = {
   x: 0,
