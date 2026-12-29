@@ -8,6 +8,7 @@ import { MovieClock } from './MovieClock.js?v=20261229094347';
 const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const DEFAULT_MUSIC_CROSSFADE = 0.025; // 背景音乐切换默认 25ms 交叉淡化
+const MAX_AUDIO_VOLUME = 4;
 const DEFAULT_TEXT_FONT = '"Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const DEFAULT_TEXT_SIZE = 24;
 const DEFAULT_TEXT_COLOR = '#ffffff';
@@ -800,6 +801,7 @@ class MovieRuntime {
       owner: options.owner || null,
       begin,
       end,
+      volume: Math.max(0, Math.min(MAX_AUDIO_VOLUME, Number.isFinite(options.volume) ? options.volume : 1)),
       loop: !!options.loop,
       crossfade: kind === 'music' ? Math.max(0, Number(options.crossfade) || 0) : 0,
       previousMusic: kind === 'music' && Array.isArray(options.previousMusic) ? options.previousMusic : [],
@@ -835,10 +837,10 @@ class MovieRuntime {
       source.buffer = buffer;
       const crossfade = record.kind === 'music' ? record.crossfade : 0;
       const when = record.kind === 'music' ? ctx.currentTime + crossfade : 0;
-      gain.gain.value = crossfade > 0 ? 0 : 1;
+      gain.gain.value = crossfade > 0 ? 0 : record.volume;
       if (crossfade > 0) {
         gain.gain.setValueAtTime(0, when);
-        gain.gain.linearRampToValueAtTime(1, when + crossfade);
+        gain.gain.linearRampToValueAtTime(record.volume, when + crossfade);
       }
       source.connect(gain);
       gain.connect(ctx.destination);

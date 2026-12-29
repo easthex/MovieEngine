@@ -1,6 +1,6 @@
 // MovieActionMusic.js
 // 对应 C++ CMovieActionMusic：播放背景音乐，会停止上一首音乐。
-// 属性：src、loop、crossfade、begin、end、duration、delay、id。
+// 属性：src、loop、volume、crossfade、begin、end、duration、delay、id。
 // begin / end：音频播放区间，begin 为起始秒数，end 为绝对结束秒数（不是持续时长）；
 // duration：action 生命周期（与图片/精灵一致），> 0 时等待 duration 后移除并完成，
 //           缺省或为 0 时启动后立即完成，不阻塞 clip；
@@ -15,6 +15,7 @@ export class MovieActionMusic extends MovieAction {
     super(xmlNode);
     this.src = '';
     this.loop = false;
+    this.volume = 1;
     this.crossfade = null;
     this.begin = 0;
     this.end = 0;
@@ -24,6 +25,7 @@ export class MovieActionMusic extends MovieAction {
     if (xmlNode) {
       this.src = readXmlString(xmlNode, 'src', '');
       this.loop = readXmlBool(xmlNode, 'loop', false);
+      this.volume = readXmlFloat(xmlNode, 'volume', 1);
       if (xmlNode.hasAttribute('crossfade')) {
         this.crossfade = readXmlFloat(xmlNode, 'crossfade', 0);
       }
@@ -41,6 +43,7 @@ export class MovieActionMusic extends MovieAction {
     const action = new MovieActionMusic();
     action.src = this.src;
     action.loop = this.loop;
+    action.volume = this.volume;
     action.crossfade = this.crossfade;
     action.begin = this.begin;
     action.end = this.end;
@@ -68,6 +71,7 @@ export class MovieActionMusic extends MovieAction {
       action: this,
       src: this.src,
       loop: this.loop,
+      volume: this.volume,
       begin: this.begin,
       end: this.end,
       owner,
@@ -107,6 +111,7 @@ export class MovieActionMusic extends MovieAction {
 
   toString() {
     let text = `music src="${this.src}" loop="${this.loop ? 'true' : 'false'}"`;
+    if (this.volume !== 1) text += ` volume="${formatFloat(this.volume)}"`;
     if (this.crossfade !== null) text += ` crossfade="${formatFloat(this.crossfade)}"`;
     if (this.begin) text += ` begin="${formatFloat(this.begin)}"`;
     if (this.end) text += ` end="${formatFloat(this.end)}"`;

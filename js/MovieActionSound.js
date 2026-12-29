@@ -1,6 +1,6 @@
 // MovieActionSound.js
 // 对应 C++ CMovieActionSound：播放一次音效。
-// 属性：src、begin、end、duration、delay、id。
+// 属性：src、volume、begin、end、duration、delay、id。
 // begin / end：音频播放区间，begin 为起始秒数，end 为绝对结束秒数（不是持续时长）；
 // duration：action 生命周期（与图片/精灵一致），> 0 时等待 duration 后移除并完成，
 //           缺省或为 0 时播放后立即完成，不阻塞 clip；
@@ -14,6 +14,7 @@ export class MovieActionSound extends MovieAction {
   constructor(xmlNode = null) {
     super(xmlNode);
     this.src = '';
+    this.volume = 1;
     this.begin = 0;
     this.end = 0;
     this.duration = 0;
@@ -21,6 +22,7 @@ export class MovieActionSound extends MovieAction {
     this.element = null;
     if (xmlNode) {
       this.src = readXmlString(xmlNode, 'src', '');
+      this.volume = readXmlFloat(xmlNode, 'volume', 1);
       this.begin = readXmlFloat(xmlNode, 'begin', 0);
       this.end = readXmlFloat(xmlNode, 'end', 0);
       this.duration = readXmlFloat(xmlNode, 'duration', 0);
@@ -34,6 +36,7 @@ export class MovieActionSound extends MovieAction {
   onClone() {
     const action = new MovieActionSound();
     action.src = this.src;
+    action.volume = this.volume;
     action.begin = this.begin;
     action.end = this.end;
     action.duration = this.duration;
@@ -59,6 +62,7 @@ export class MovieActionSound extends MovieAction {
       id: this.id,
       action: this,
       src: this.src,
+      volume: this.volume,
       begin: this.begin,
       end: this.end,
       owner,
@@ -95,6 +99,7 @@ export class MovieActionSound extends MovieAction {
 
   toString() {
     let text = `sound src="${this.src}"`;
+    if (this.volume !== 1) text += ` volume="${formatFloat(this.volume)}"`;
     if (this.begin) text += ` begin="${formatFloat(this.begin)}"`;
     if (this.end) text += ` end="${formatFloat(this.end)}"`;
     if (this.duration) text += ` duration="${formatFloat(this.duration)}"`;
