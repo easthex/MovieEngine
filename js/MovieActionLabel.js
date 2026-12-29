@@ -1,4 +1,4 @@
-// MovieActionText.js
+// MovieActionLabel.js
 // Canvas 文本显示。
 // 属性：text、x、y、font、size、color、stroke-color、stroke-width、stroke-opacity、
 //       align、baseline、width、lineHeight、bold、italic、
@@ -7,9 +7,9 @@
 // duration > 0 时显示指定秒数后移除并完成；
 // duration 缺省或为 0 时文本保持显示，有子 tween 时等待 tween 完成，否则立即完成。
 
-import { MovieActionVisual } from './MovieActionVisual.js?v=20261228104029';
-import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261228104029';
-import { movieRuntime } from './MovieRuntime.js?v=20261228104029';
+import { MovieActionVisual } from './MovieActionVisual.js?v=20261229071502';
+import { readXmlString, readXmlFloat, readXmlBool, formatFloat } from './MovieNode.js?v=20261229071502';
+import { movieRuntime } from './MovieRuntime.js?v=20261229071502';
 
 function escapeXmlAttr(value) {
   return String(value)
@@ -19,7 +19,7 @@ function escapeXmlAttr(value) {
     .replace(/>/g, '&gt;');
 }
 
-export class MovieActionText extends MovieActionVisual {
+export class MovieActionLabel extends MovieActionVisual {
   constructor(xmlNode = null) {
     super(xmlNode);
     this.text = '';
@@ -63,11 +63,11 @@ export class MovieActionText extends MovieActionVisual {
   }
 
   nodeType() {
-    return 'text';
+    return 'label';
   }
 
   onClone() {
-    const action = new MovieActionText();
+    const action = new MovieActionLabel();
     action.text = this.text;
     action.x = this.x;
     action.y = this.y;
@@ -97,7 +97,7 @@ export class MovieActionText extends MovieActionVisual {
 
   onReady() {
     if (this.mode === 'update' && this.id) {
-      const existing = movieRuntime.findImagesById(this.id).find((record) => record.kind === 'text');
+      const existing = movieRuntime.findImagesById(this.id).find((record) => record.kind === 'label');
       if (existing) return true;
     }
     return !!this.text;
@@ -199,7 +199,7 @@ export class MovieActionText extends MovieActionVisual {
   }
 
   toString() {
-    let text = 'text';
+    let text = 'label';
     if (this.text) text += ` text="${escapeXmlAttr(this.text)}"`;
     const addNumber = (name, value, defaultValue) => {
       if (this.providedAttrs.has(name) || value !== defaultValue) {

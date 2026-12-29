@@ -2,11 +2,11 @@
 // 编辑/调试页面入口：加载 movie XML，预加载当前 movie 及其跳转目标 movie 的资源，
 // 显示进度条，资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js?v=20261228104029';
-import { MoviePlayer } from './MoviePlayer.js?v=20261228104029';
-import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261228104029';
-import { movieRuntime } from './MovieRuntime.js?v=20261228104029';
-import { readXmlString } from './MovieNode.js?v=20261228104029';
+import { MovieInfo } from './MovieInfo.js?v=20261229071502';
+import { MoviePlayer } from './MoviePlayer.js?v=20261229071502';
+import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261229071502';
+import { movieRuntime } from './MovieRuntime.js?v=20261229071502';
+import { readXmlString } from './MovieNode.js?v=20261229071502';
 import {
   createLoadContext,
   loadMovieFromUrl,
@@ -15,12 +15,12 @@ import {
   getCachedMovie,
   fetchText,
   withVersion,
-} from './MovieLoader.js?v=20261228104029';
+} from './MovieLoader.js?v=20261229071502';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261228104029';
+} from './MoviePreloader.js?v=20261229071502';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -265,13 +265,13 @@ function updateXmlHighlight() {
     }
     highlightedXmlRows = new Set();
     let focusRow = null;
-    let focusLine = -1;
+    let focusLine = Infinity;
     const markRow = (lineNo, className) => {
       const row = xmlLineEls.get(lineNo);
       if (!row) return;
       row.classList.add(className);
       highlightedXmlRows.add(row);
-      if (lineNo > focusLine) {
+      if (lineNo < focusLine) {
         focusLine = lineNo;
         focusRow = row;
       }
@@ -319,7 +319,7 @@ function updateObjectInspector() {
       detail = `动画 ${record.animation || '-'} 帧 ${frame} | x=${formatInspectorNumber(record.x)} y=${formatInspectorNumber(record.y)} | scale=${formatInspectorNumber(record.scale)}`;
     } else if (record.kind === 'choice') {
       detail = `文本 ${record.text || '-'} | 选项 ${record.options ? record.options.length : 0} | opacity=${formatInspectorNumber(record.opacity)} scale=${formatInspectorNumber(record.scale)}`;
-    } else if (record.kind === 'text') {
+    } else if (record.kind === 'label') {
       detail = `文本 ${record.text || '-'} | x=${formatInspectorNumber(record.x)} y=${formatInspectorNumber(record.y)} | size=${formatInspectorNumber(record.size)} color=${record.color || '-'}`;
     } else {
       const width = record.width > 0 ? record.width : (record.image && record.image.naturalWidth) || 0;

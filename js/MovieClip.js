@@ -11,17 +11,17 @@ import {
   readXmlInt,
   readXmlBool,
   formatFloat,
-} from './MovieNode.js?v=20261228104029';
-import { movieRuntime } from './MovieRuntime.js?v=20261228104029';
-import { MovieActionSound } from './MovieActionSound.js?v=20261228104029';
-import { MovieActionMusic } from './MovieActionMusic.js?v=20261228104029';
-import { MovieActionImage } from './MovieActionImage.js?v=20261228104029';
-import { MovieActionText } from './MovieActionText.js?v=20261228104029';
-import { MovieActionChoice } from './MovieActionChoice.js?v=20261228104029';
-import { MovieActionMove } from './MovieActionMove.js?v=20261228104029';
-import { MovieActionRemove } from './MovieActionRemove.js?v=20261228104029';
-import { MovieActionClear } from './MovieActionClear.js?v=20261228104029';
-import { MovieActionSprite } from './MovieActionSprite.js?v=20261228104029';
+} from './MovieNode.js?v=20261229071502';
+import { movieRuntime } from './MovieRuntime.js?v=20261229071502';
+import { MovieActionSound } from './MovieActionSound.js?v=20261229071502';
+import { MovieActionMusic } from './MovieActionMusic.js?v=20261229071502';
+import { MovieActionImage } from './MovieActionImage.js?v=20261229071502';
+import { MovieActionLabel } from './MovieActionLabel.js?v=20261229071502';
+import { MovieActionChoice } from './MovieActionChoice.js?v=20261229071502';
+import { MovieActionMove } from './MovieActionMove.js?v=20261229071502';
+import { MovieActionRemove } from './MovieActionRemove.js?v=20261229071502';
+import { MovieActionClear } from './MovieActionClear.js?v=20261229071502';
+import { MovieActionSprite } from './MovieActionSprite.js?v=20261229071502';
 
 export class MovieClip extends MovieItem {
   constructor() {
@@ -62,8 +62,10 @@ export class MovieClip extends MovieItem {
         return new MovieActionMusic(xmlNode);
       case 'image':
         return new MovieActionImage(xmlNode);
+      case 'label':
+        return new MovieActionLabel(xmlNode);
       case 'text':
-        return new MovieActionText(xmlNode);
+        return new MovieActionLabel(xmlNode);
       case 'choice':
         return new MovieActionChoice(xmlNode);
       case 'move':

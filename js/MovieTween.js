@@ -2,7 +2,7 @@
 // Tween 是可视化 action 的成员对象，不是独立 action。
 // 负责单个属性的时间插值，具体属性写入由外层 action 完成。
 
-import { applyEasing } from './MovieEasing.js?v=20261228104029';
+import { applyEasing } from './MovieEasing.js?v=20261229071502';
 import {
   xmlChildren,
   xmlLocalName,
@@ -10,7 +10,7 @@ import {
   readXmlFloat,
   readXmlInt,
   readXmlBool,
-} from './MovieNode.js?v=20261228104029';
+} from './MovieNode.js?v=20261229071502';
 
 const PROPERTY_DEFAULTS = {
   x: 0,
@@ -27,6 +27,12 @@ const PROPERTY_DEFAULTS = {
   scaleY: 1,
   skewX: 0,
   skewY: 0,
+  grayscale: 0,
+  sepia: 0,
+  blur: 0,
+  brightness: 1,
+  contrast: 1,
+  vignette: 0,
   offsetX: 0,
   offsetY: 0,
 };
@@ -211,6 +217,18 @@ export function expandTweenDescriptor(descriptor, record) {
     if (effect === 'wobble') {
       const skewFrom = Number.isFinite(descriptor.skewFrom) ? descriptor.skewFrom : 8;
       return [make('skewX', 0, skewFrom)];
+    }
+    if (effect === 'flashbackIn') {
+      return [
+        make('opacity', 0, 1),
+        make('grayscale', 1, 0),
+        make('sepia', 0.85, 0),
+        make('blur', 6, 0),
+        make('brightness', 0.85, 1),
+        make('contrast', 0.85, 1),
+        make('scale', 1.08, 1),
+        make('vignette', 0.8, 0),
+      ];
     }
     console.warn(`[MovieTween] 未知的入场效果: ${effect}`);
     return [];

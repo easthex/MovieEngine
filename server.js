@@ -9,6 +9,7 @@ const { exec } = require('child_process');
 
 const ROOT = __dirname;
 const PORT = parseInt(process.argv[2], 10) || 8080;
+const NO_CACHE = process.argv.includes('--no-cache') || process.env.NO_CACHE === '1';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -122,13 +123,17 @@ function sendFile(res, filePath, reqUrl) {
     }
     const ext = path.extname(filePath).toLowerCase();
     let cacheControl = 'no-cache';
-    try {
-      const hasVersion = new URL(reqUrl, 'http://localhost').searchParams.has('v');
-      if (hasVersion) {
-        cacheControl = 'public, max-age=31536000, immutable';
+    if (NO_CACHE) {
+      cacheControl = 'no-store, no-cache, must-revalidate';
+    } else {
+      try {
+        const hasVersion = new URL(reqUrl, 'http://localhost').searchParams.has('v');
+        if (hasVersion) {
+          cacheControl = 'public, max-age=31536000, immutable';
+        }
+      } catch (err) {
+        cacheControl = 'no-cache';
       }
-    } catch (err) {
-      cacheControl = 'no-cache';
     }
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
@@ -214,6 +219,7 @@ server.listen(PORT, () => {
   console.log(`MovieEngine 已启动: ${url}`);
   console.log(`自动扫描目录: ${path.join(ROOT, 'mv')}`);
   console.log(`当前 movie 数量: ${listMovies().length}`);
+  if (NO_CACHE) console.log('[server] 已启用 --no-cache：所有静态资源禁用缓存');
   if (process.argv.includes('--open')) {
     openBrowser(url);
   }

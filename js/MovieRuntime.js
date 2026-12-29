@@ -2,8 +2,8 @@
 // 对应 C++ 中 KERNEL 提供的音频、场景、图片显示等运行时能力。
 // 图片使用 Canvas 2D 渲染，舞台逻辑分辨率为 960x540。
 
-import { parseSpriteXml } from './SpriteDef.js?v=20261228104029';
-import { MovieClock } from './MovieClock.js?v=20261228104029';
+import { parseSpriteXml } from './SpriteDef.js?v=20261229071502';
+import { MovieClock } from './MovieClock.js?v=20261229071502';
 
 const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
@@ -26,6 +26,38 @@ function buildTextFont(record) {
   const style = record.italic ? 'italic ' : '';
   const weight = record.bold ? 'bold ' : '';
   return `${style}${weight}${size}px ${family}`;
+}
+
+function clamp01(value) {
+  return Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+}
+
+function buildCanvasFilter(record) {
+  const parts = [];
+  const grayscale = clamp01(record.grayscale);
+  const sepia = clamp01(record.sepia);
+  const blur = Number.isFinite(record.blur) ? Math.max(0, record.blur) : 0;
+  const brightness = Number.isFinite(record.brightness) ? Math.max(0, record.brightness) : 1;
+  const contrast = Number.isFinite(record.contrast) ? Math.max(0, record.contrast) : 1;
+  if (grayscale > 0) parts.push(`grayscale(${grayscale})`);
+  if (sepia > 0) parts.push(`sepia(${sepia})`);
+  if (brightness !== 1) parts.push(`brightness(${brightness})`);
+  if (contrast !== 1) parts.push(`contrast(${contrast})`);
+  if (blur > 0) parts.push(`blur(${blur}px)`);
+  return parts.join(' ');
+}
+
+function drawVignette(ctx, record, w, h) {
+  const vignette = clamp01(record.vignette);
+  if (vignette <= 0) return;
+  const inner = Math.min(w, h) * 0.25;
+  const outer = Math.hypot(w / 2, h / 2);
+  const gradient = ctx.createRadialGradient(0, 0, inner, 0, 0, outer);
+  gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  gradient.addColorStop(0.65, `rgba(0, 0, 0, ${vignette * 0.25})`);
+  gradient.addColorStop(1, `rgba(0, 0, 0, ${vignette})`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(-w / 2, -h / 2, w, h);
 }
 
 function roundedRectPath(ctx, x, y, width, height, radius) {
@@ -171,7 +203,7 @@ class MovieRuntime {
     ctx.globalAlpha = 1;
 
     for (const record of this.images) {
-      if (record.kind === 'text') {
+      if (record.kind === 'label') {
         this.drawTextRecord(ctx, record);
         continue;
       }
@@ -219,7 +251,11 @@ class MovieRuntime {
     const finalScaleX = scale * scaleX;
     const finalScaleY = scale * scaleY;
     if (finalScaleX !== 1 || finalScaleY !== 1) ctx.scale(finalScaleX, finalScaleY);
+    const filter = buildCanvasFilter(record);
+    if (filter) ctx.filter = filter;
     ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    if (filter) ctx.filter = 'none';
+    drawVignette(ctx, record, w, h);
     ctx.restore();
   }
 
@@ -1355,7 +1391,7 @@ class MovieRuntime {
   // ---- 文本（Canvas 绘制） ----
   createTextRecord(options, owner) {
     const record = {
-      kind: 'text',
+      kind: 'label',
       id: options.id != null ? String(options.id) : '',
       action: options.action || null,
       text: options.text != null ? String(options.text) : '',
@@ -1389,7 +1425,7 @@ class MovieRuntime {
     return record;
   }
 
-  // 返回文本记录对象，供 MovieActionText 后续移除使用。
+  // 返回标签文本记录对象，供 MovieActionLabel 后续移除使用。
   // 若同 id 元素已在场上，则按 mode 原地更新。
   showText(options, owner = null) {
     const id = options.id != null ? String(options.id) : '';
@@ -1400,10 +1436,10 @@ class MovieRuntime {
       if (existing.length > 0) {
         const record = existing[0];
         for (let i = 1; i < existing.length; i++) this.images.delete(existing[i]);
-        if (partial && record.kind === 'text') {
+        if (partial && record.kind === 'label') {
           return this.updateTextRecord(record, options, owner, true);
         }
-        if (record.kind === 'text') {
+        if (record.kind === 'label') {
           return this.updateTextRecord(record, options, owner, false);
         }
         for (const extra of this.findImagesById(id)) this.images.delete(extra);
@@ -1416,7 +1452,7 @@ class MovieRuntime {
     const provided = options.provided instanceof Set ? options.provided : null;
     const has = (name) => !partial || !provided || provided.has(name);
     if (!record) return null;
-    record.kind = 'text';
+    record.kind = 'label';
     record.id = options.id != null ? String(options.id) : '';
     record.action = options.action || null;
     record.owner = owner;
@@ -1454,7 +1490,12 @@ class MovieRuntime {
 
   setElementProperty(record, property, value) {
     if (!record || !Number.isFinite(value)) return false;
-    const allowed = new Set(['x', 'y', 'width', 'height', 'size', 'strokeWidth', 'strokeOpacity', 'opacity', 'rotation', 'scale', 'scaleX', 'scaleY', 'skewX', 'skewY', 'offsetX', 'offsetY']);
+    const allowed = new Set([
+      'x', 'y', 'width', 'height', 'size', 'strokeWidth', 'strokeOpacity', 'opacity',
+      'rotation', 'scale', 'scaleX', 'scaleY', 'skewX', 'skewY',
+      'grayscale', 'sepia', 'blur', 'brightness', 'contrast', 'vignette',
+      'offsetX', 'offsetY',
+    ]);
     if (!allowed.has(property)) return false;
     record[property] = value;
     this.scheduleRender();

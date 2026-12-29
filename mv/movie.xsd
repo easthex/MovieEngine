@@ -92,8 +92,8 @@
         property 模式：property、from、to；effect 模式：effect、direction、distance、scaleFrom、rotateFrom、skewFrom。
         通用属性：duration、delay、easing、repeat、yoyo。
         property 支持：x、y、width、height、size、strokeWidth、strokeOpacity、opacity、rotation、
-        scale、scaleX、scaleY、skewX、skewY、offsetX、offsetY。
-        effect 支持：fadeIn、flyIn、zoomIn、spinIn、flipInX、flipInY、shake、wobble。
+        scale、scaleX、scaleY、skewX、skewY、grayscale、sepia、blur、brightness、contrast、vignette、offsetX、offsetY。
+        effect 支持：fadeIn、flyIn、zoomIn、spinIn、flipInX、flipInY、shake、wobble、flashbackIn。
       </xs:documentation>
     </xs:annotation>
     <xs:attribute name="property" type="xs:string" />
@@ -199,7 +199,7 @@
               <xs:annotation>
                 <xs:documentation>
                   播放音乐。
-                  属性：src、loop、begin、end、duration、delay、id。
+                  属性：src、loop、crossfade、begin、end、duration、delay、id。
                   begin / end：音频播放区间，begin 为起始秒数，end 为绝对结束秒数（不是持续时长）；
                   duration：action 生命周期，大于0时等待指定秒数后移除并完成，缺省或为0时启动后立即完成；
                   音频会在 end、duration 到期、自然结束、clear / remove / stop 中最先发生的时刻停止。
@@ -226,6 +226,18 @@
                   </xs:annotation>
                   <xs:simpleType>
                     <xs:restriction base="xs:boolean">
+                    </xs:restriction>
+                  </xs:simpleType>
+                </xs:attribute>
+                <xs:attribute name="crossfade">
+                  <xs:annotation>
+                    <xs:documentation>
+                      float crossfade：切换背景音乐时的 gain 交叉淡化秒数，默认 0.025；0 表示关闭。
+                    </xs:documentation>
+                  </xs:annotation>
+                  <xs:simpleType>
+                    <xs:restriction base="xs:float">
+                      <xs:minInclusive value="0" />
                     </xs:restriction>
                   </xs:simpleType>
                 </xs:attribute>
@@ -622,10 +634,10 @@
                 </xs:attribute>
               </xs:complexType>
             </xs:element>
-            <xs:element name="text" minOccurs="0" maxOccurs="unbounded">
+            <xs:element name="label" minOccurs="0" maxOccurs="unbounded">
               <xs:annotation>
                 <xs:documentation>
-                  显示 Canvas 文本。
+                  显示 Canvas 标签文本。
                   属性：text、x、y、font、size、color、stroke-color、stroke-width、stroke-opacity、
                   align、baseline、width、lineHeight、bold、italic、
                   duration、delay、id、mode、opacity、rotation、scale、offsetX、offsetY。
