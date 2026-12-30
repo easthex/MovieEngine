@@ -5,10 +5,22 @@
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </image>
       <remove delay="2" target="bg1" />
-      <label width="800" delay="1" duration="4" text="何有哉：无常……你到底……去了哪里？" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <label width="800" delay="1" duration="5" text="何有哉：无常，一别数载，我终是……寻到你了。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </label>
-      <sound delay="1" src="assets/cv/hyz_qulenali.wav" volume="3"/>
+      <sound delay="1" src="assets/cv/hyz_yibieshuzai.wav" volume="3"/>
+      <label width="800" delay="6" duration="7" text="无常：我近日听闻，罗家大院出了一个妖物陆红柳。据说她本是死胎，借奇物重生。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>
+      <sound delay="6" src="assets/cv/bzy_jinritingwen.wav" volume="2"/>
+      <label width="800" delay="13" duration="4" text="无常：那诡秘之物，或许能助我们寻回白钰。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>
+      <sound delay="13" src="assets/cv/bzy_guimizhiwu.wav" volume="2"/>
+      <label width="800" delay="17" duration="3" text="何有哉：事不宜迟，我们即刻出发。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>
+      <sound delay="17" src="assets/cv/hyz_shibuyichi.wav" volume="3"/>
     </clip>
     <clip>
       <jump movie="story100"/>
