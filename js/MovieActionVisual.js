@@ -1,16 +1,16 @@
 // MovieActionVisual.js
 // 可视化组件 action 公共基类：Canvas 对象属性、mode="replace|update"、子节点 <tween>。
 
-import { MovieAction } from './MovieAction.js?v=20261230060627';
-import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261230060627';
-import { movieRuntime } from './MovieRuntime.js?v=20261230060627';
+import { MovieAction } from './MovieAction.js?v=20261230100810';
+import { readXmlString, readXmlFloat, formatFloat } from './MovieNode.js?v=20261230100810';
+import { movieRuntime } from './MovieRuntime.js?v=20261230100810';
 import {
   Tween,
   parseTweenDescriptors,
   cloneTweenDescriptor,
   expandTweenDescriptor,
   tweenDescriptorToXml,
-} from './MovieTween.js?v=20261230060627';
+} from './MovieTween.js?v=20261230100810';
 
 export class MovieActionVisual extends MovieAction {
   constructor(xmlNode = null) {
