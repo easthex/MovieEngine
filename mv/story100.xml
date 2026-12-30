@@ -1,0 +1,13 @@
+  <?xml-model href="movie.xsd" type="application/xml" schematypens="http://www.w3.org/2001/XMLSchema"?>
+  <movie xmlns="mv" id="story100" desc="明末MV - 白姊芸的追忆end">
+    <clip>
+      <label width="800" delay="1" text="未 完 待 续" x="480" y="250" align="center" font="KaiTi" size="40" color="#ffe6a3" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>
+      <label width="800" delay="3" text="欲知后事，请关注我" x="480" y="300" align="center" font="KaiTi" size="16" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>       
+    </clip>
+    <clip delay="3">
+    </clip>
+  </movie>

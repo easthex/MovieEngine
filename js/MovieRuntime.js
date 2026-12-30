@@ -133,7 +133,7 @@ class MovieRuntime {
     this._onPointerDown = this.handlePointerDown.bind(this);
     this._onPointerLeave = this.handlePointerLeave.bind(this);
     this.onAudioBlocked = null;     // 浏览器自动播放策略拦截声音时的回调
-    this.jumpHandler = null;        // MovieActionChoice 跳转处理回调
+    this.jumpHandler = null;        // MovieActionChoice / MovieActionJump 跳转处理回调
     this.audioContext = null;       // 录制时用于捕获音频的 AudioContext
     this.audioDestination = null;   // 录制时音频输出目标节点
 

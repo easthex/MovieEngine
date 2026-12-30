@@ -75,10 +75,11 @@ python -m http.server 8080
 - `js/MovieActionSprite.js`：序列帧精灵 action（动画 / 朝向翻转 / 命中帧 / 子节点 tween）
 - `js/SpriteDef.js`：解析序列帧描述 XML（`<sprite>` / `<animation>` / `<frame>`）
 - `js/MovieActionChoice.js`：Canvas 内绘制的选择弹层 action（支持子节点 tween / effect，option 可指定 movie 或 clip）
+- `js/MovieActionJump.js`：立即跳转到指定 movie 或 clip（无 UI，不阻塞 clip）
 - `js/MovieActionMove.js`：移动指定 id 的场景元素（支持 duration 动画和 easing）
 - `js/MovieActionRemove.js`：删除指定 id 的场景元素（图片 / 精灵 / 音乐 / 音效）
 - `js/MovieActionClear.js`：清空舞台上所有图片 / 精灵 / 音乐 / 音效对象
-- `js/MovieLoader.js`：加载 movie XML、模板和 choice 跳转目标 movie，维护缓存
+- `js/MovieLoader.js`：加载 movie XML、模板和 choice option / jump 跳转目标 movie，维护缓存
 - `js/MoviePlayer.js`：对应 `CEntityMovie`，管理当前 / 等待 / 并发 movie
 - `js/MovieClock.js`：统一主时钟（优先 AudioContext.currentTime，不可用时回退 performance.now）
 - `js/MovieRuntime.js`：Web Audio 音频、场景、Canvas 图片 / 精灵 / Choice 绘制等运行时能力（舞台逻辑分辨率 960×540）
@@ -93,7 +94,7 @@ python -m http.server 8080
 - `mv/test5.xml`：移动与删除示例
 - `mv/test6.xml`：序列帧精灵示例
 - `mv/test7.xml`：Tween / 缓动 / Canvas Choice 综合测试
-- `mv/story1.xml`：背景图轮播（每 5 秒切换、随机入场效果、背景音乐 honglan.mp3）
+- `mv/story0.xml`：明末MV - 白姊芸的追忆
 - `mv/npc.xml`：NPC 图片翻转 / 扭曲 / 抖动效果示例（npl001~npl003）
 - `mv/movies.json`：页面 movie 列表
 - `assets/`：示例图片和音频
@@ -206,6 +207,20 @@ python -m http.server 8080
 - 弹层与选项支持鼠标 / 触摸点击和 hover 高亮
 - 弹层是 Canvas 对象，会出现在编辑器对象窗口中，也受 `clear` / `remove` 管理
 - 暂停时入场 tween 自动冻结
+
+## Jump 跳转
+
+`jump` 是无界面的跳转 action：clip 播放到它（或 `delay` 到期）时立即执行跳转，自身立即完成、不阻塞 clip。
+
+```xml
+<jump movie="test1"/>
+<jump clip="start"/>
+```
+
+- 属性：`movie` / `clip`（同时存在时优先执行 `movie`）、`delay`、`id`
+- `movie`：中断当前 movie，直接执行新的 movie（会清空等待队列）
+- `clip`：自动结束当前 clip，跳转到当前 movie 下指定 id 的 clip；仅未指定 `movie` 时有效
+- 需要用户点击选择去向时用 `choice` + `option`，自动流转用 `jump`
 
 ## 从指定 clip 开始测试
 

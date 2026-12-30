@@ -22,7 +22,7 @@ export class MoviePlayer {
     this.lastTime = 0;
     this.tick = this.tick.bind(this);
 
-    // 接收 MovieActionChoice 的跳转请求
+    // 接收 MovieActionChoice / MovieActionJump 的跳转请求
     if (this.runtime && typeof this.runtime.setJumpHandler === 'function') {
       this.runtime.setJumpHandler((payload) => this.handleJump(payload));
     }

@@ -1,0 +1,16 @@
+  <?xml-model href="movie.xsd" type="application/xml" schematypens="http://www.w3.org/2001/XMLSchema"?>
+  <movie xmlns="mv" id="story2" desc="明末MV - 白姊芸的追忆2">
+    <clip id="bh015">
+      <image id="bg2" src="assets/bg/bh015.png" x="0" y="0" width="960" height="540">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </image>
+      <remove delay="2" target="bg1" />
+      <label width="800" delay="1" duration="4" text="何有哉：无常……你到底……去了哪里？" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>
+      <sound delay="1" src="assets/cv/hyz_qulenali.wav" volume="3"/>
+    </clip>
+    <clip>
+      <jump movie="story100"/>
+    </clip>
+  </movie>

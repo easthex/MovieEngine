@@ -92,7 +92,7 @@ export async function registerMovieXml(xmlText, ctx, extraKeys = []) {
   return movie;
 }
 
-// 递归加载 choice option 指向的 movie（movie 优先于 clip）
+// 递归加载 choice option / jump 指向的 movie（movie 优先于 clip）
 export async function loadMovieDependencies(rootMovie, ctx) {
   const allMovies = [];
   const visited = new Set();
@@ -106,15 +106,23 @@ export async function loadMovieDependencies(rootMovie, ctx) {
 
     for (const clip of movie.clips) {
       for (const action of clip.actions) {
-        if (!action || typeof action.nodeType !== 'function' || action.nodeType() !== 'choice') continue;
-        const options = Array.isArray(action.options) ? action.options : [];
-        for (const option of options) {
-          if (!option.movie) continue;
+        if (!action || typeof action.nodeType !== 'function') continue;
+        const nodeType = action.nodeType();
+        const refs = [];
+        if (nodeType === 'choice') {
+          const options = Array.isArray(action.options) ? action.options : [];
+          for (const option of options) {
+            if (option && option.movie) refs.push(option.movie);
+          }
+        } else if (nodeType === 'jump') {
+          if (action.movie) refs.push(action.movie);
+        }
+        for (const ref of refs) {
           try {
-            const target = await loadMovieByRef(option.movie, ctx);
+            const target = await loadMovieByRef(ref, ctx);
             if (target && !visited.has(target)) queue.push(target);
           } catch (err) {
-            console.warn(`[MovieLoader] 加载跳转 movie 失败: ${option.movie}`, err);
+            console.warn(`[MovieLoader] 加载跳转 movie 失败: ${ref}`, err);
           }
         }
       }

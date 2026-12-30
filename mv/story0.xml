@@ -1,0 +1,18 @@
+  <?xml-model href="movie.xsd" type="application/xml" schematypens="http://www.w3.org/2001/XMLSchema"?>
+  <movie xmlns="mv" id="story0" desc="明末MV - 白姊芸的追忆begin">
+    <clip>
+      <image src="assets/bg/black.png" />
+      <music src="assets/chiqingzhong.mp3" volume="0.5" begin="2" end="180" loop="true" crossfade="0.1"/>
+      <label id="lbTitle" width="800" delay="0.5" text="白姊芸的追忆" x="480" y="250" align="center" font="KaiTi" size="50" color="#ffe6a3" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>
+      <label id="lbAuthor" width="800" delay="1" text="东方遥月作品" x="480" y="300" align="center" font="KaiTi" size="24" color="#c92426" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+      </label>       
+    </clip>
+    <clip delay="1">
+      <remove target="lbTitle" />
+      <remove target="lbAuthor" />
+      <jump movie="story1"/>
+    </clip>
+  </movie>

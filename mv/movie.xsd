@@ -576,6 +576,34 @@
                 <xs:attribute name="easing" type="xs:string" />
               </xs:complexType>
             </xs:element>
+            <xs:element name="jump" minOccurs="0" maxOccurs="unbounded">
+              <xs:annotation>
+                <xs:documentation>
+                  立即跳转到指定movie或clip，无界面、不阻塞clip。
+                  属性：movie、clip、id、delay。
+                  movie和clip同时存在时优先执行movie。
+                  movie：中断当前movie，直接执行新的movie。
+                  clip：自动结束当前clip，跳转到当前movie下指定id的clip（仅未指定movie时有效）。
+                </xs:documentation>
+              </xs:annotation>
+              <xs:complexType>
+                <xs:attributeGroup ref="attribute_action" />
+                <xs:attribute name="movie" type="xs:string">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string movie：跳转目标movie编号。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+                <xs:attribute name="clip" type="xs:string">
+                  <xs:annotation>
+                    <xs:documentation>
+                      string clip：跳转目标clip的id。
+                    </xs:documentation>
+                  </xs:annotation>
+                </xs:attribute>
+              </xs:complexType>
+            </xs:element>
             <xs:element name="image" minOccurs="0" maxOccurs="unbounded">
               <xs:annotation>
                 <xs:documentation>
