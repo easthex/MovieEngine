@@ -225,7 +225,7 @@ edit.html?mv=npl&clip=flipInX
 
 `edit.html` 控制面板中的“生成视频”按钮会从头播放当前选中的 movie，并实时录制舞台画面与音频，播放完成后自动下载视频文件。
 
-- 输出分辨率为舞台逻辑分辨率 960×540，帧率 30fps
+- 输出分辨率为 1280×720，帧率 30fps，直接按导出分辨率重绘场景
 - 文件格式取决于浏览器 `MediaRecorder` 支持：Chrome / Edge 通常为 WebM（VP9/VP8 + Opus），Safari 可能为 MP4
 - 录制期间“停止”按钮会变为“取消生成”，可中止录制
 - 依赖浏览器 `MediaRecorder` 与 `canvas.captureStream`；不支持的浏览器会禁用按钮并给出日志提示

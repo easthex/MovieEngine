@@ -42,7 +42,7 @@ export class MovieRecorder {
     this.width = Math.max(1, Math.round(options.width || (runtime && runtime.logicalWidth) || 960));
     this.height = Math.max(1, Math.round(options.height || (runtime && runtime.logicalHeight) || 540));
     this.fps = options.fps > 0 ? options.fps : 30;
-    this.bitrate = options.bitrate > 0 ? options.bitrate : 6000000;
+    this.bitrate = options.bitrate > 0 ? options.bitrate : 12000000;
 
     this.exportCanvas = null;
     this.exportCtx = null;
@@ -272,6 +272,8 @@ export class MovieRecorder {
     const h = this.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
 
     // 与舞台 CSS 背景近似的渐变，保证导出的视频不是透明/黑底
     const cx = w * 0.5;
@@ -283,6 +285,11 @@ export class MovieRecorder {
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, w, h);
 
+    // 直接按导出分辨率重绘场景，避免放大低分辨率的页面 Canvas。
+    if (this.runtime && typeof this.runtime.renderScene === 'function') {
+      this.runtime.renderScene(ctx, w, h, { clear: false });
+      return;
+    }
     if (this.stageCanvas && this.stageCanvas.width > 0 && this.stageCanvas.height > 0) {
       ctx.drawImage(this.stageCanvas, 0, 0, w, h);
     }

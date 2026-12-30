@@ -2,8 +2,8 @@
 // 对应 C++ 中 KERNEL 提供的音频、场景、图片显示等运行时能力。
 // 图片使用 Canvas 2D 渲染，舞台逻辑分辨率为 960x540。
 
-import { parseSpriteXml } from './SpriteDef.js?v=20261230020813';
-import { MovieClock } from './MovieClock.js?v=20261230020813';
+import { parseSpriteXml } from './SpriteDef.js?v=20261230060627';
+import { MovieClock } from './MovieClock.js?v=20261230060627';
 
 const CHOICE_TITLE_FONT = 'bold 18px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
 const CHOICE_OPTION_FONT = '14px "Microsoft YaHei", "Segoe UI", Arial, sans-serif';
@@ -191,16 +191,23 @@ class MovieRuntime {
 
   render() {
     if (!this.ctx || !this.canvas) return;
-    const ctx = this.ctx;
-    const cw = this.canvas.width;
-    const ch = this.canvas.height;
+    this.renderScene(this.ctx, this.canvas.width, this.canvas.height);
+  }
+
+  // 按指定输出尺寸绘制当前场景；供页面 Canvas 与视频导出共用。
+  renderScene(ctx, cw, ch, options = {}) {
+    if (!ctx || !(cw > 0) || !(ch > 0)) return;
+    const clear = options.clear !== false;
     const sx = cw / this.logicalWidth;
     const sy = ch / this.logicalHeight;
 
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, cw, ch);
+    if (clear) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cw, ch);
+    }
     ctx.setTransform(sx, 0, 0, sy, 0, 0);
     ctx.imageSmoothingEnabled = true;
+    if ('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
     ctx.globalAlpha = 1;
 
     for (const record of this.images) {

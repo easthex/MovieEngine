@@ -2,11 +2,11 @@
 // 编辑/调试页面入口：加载 movie XML，预加载当前 movie 及其跳转目标 movie 的资源，
 // 显示进度条，资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js?v=20261230020813';
-import { MoviePlayer } from './MoviePlayer.js?v=20261230020813';
-import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261230020813';
-import { movieRuntime } from './MovieRuntime.js?v=20261230020813';
-import { readXmlString } from './MovieNode.js?v=20261230020813';
+import { MovieInfo } from './MovieInfo.js?v=20261230060627';
+import { MoviePlayer } from './MoviePlayer.js?v=20261230060627';
+import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261230060627';
+import { movieRuntime } from './MovieRuntime.js?v=20261230060627';
+import { readXmlString } from './MovieNode.js?v=20261230060627';
 import {
   createLoadContext,
   loadMovieFromUrl,
@@ -15,12 +15,12 @@ import {
   getCachedMovie,
   fetchText,
   withVersion,
-} from './MovieLoader.js?v=20261230020813';
+} from './MovieLoader.js?v=20261230060627';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261230020813';
+} from './MoviePreloader.js?v=20261230060627';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -733,9 +733,10 @@ async function startRecording() {
   movieRuntime.render();
 
   const activeRecorder = new MovieRecorder(movieRuntime, els.stageCanvas, {
-    width: movieRuntime.logicalWidth,
-    height: movieRuntime.logicalHeight,
+    width: 1280,
+    height: 720,
     fps: 30,
+    bitrate: 12000000,
   });
   recorder = activeRecorder;
   try {
