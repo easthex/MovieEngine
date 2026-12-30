@@ -2,19 +2,19 @@
 // 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/test1.xml），
 // 预加载当前 movie 及其跳转目标 movie 的全部资源并显示进度条，加载完成后播放。
 
-import { MoviePlayer } from './MoviePlayer.js?v=20261229094347';
-import { movieRuntime } from './MovieRuntime.js?v=20261229094347';
+import { MoviePlayer } from './MoviePlayer.js?v=20261230020813';
+import { movieRuntime } from './MovieRuntime.js?v=20261230020813';
 import {
   createLoadContext,
   loadMovieByRef,
   loadMovieDependencies,
   getCachedMovie,
-} from './MovieLoader.js?v=20261229094347';
+} from './MovieLoader.js?v=20261230020813';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261229094347';
+} from './MoviePreloader.js?v=20261230020813';
 
 const els = {
   stageCanvas: document.getElementById('stage-canvas'),
@@ -89,12 +89,20 @@ function getMovieParam() {
   return mv;
 }
 
+function getClipParam() {
+  const params = new URLSearchParams(location.search);
+  const clip = params.get('clip');
+  return clip ? clip.trim() : '';
+}
+
 function startPlayback() {
   if (!currentMovie) return;
   hideStartOverlay();
   audioBlocked = false;
   player.reset();
   const movie = currentMovie.clone();
+  const startClip = getClipParam();
+  if (startClip) player.applyStartClip(movie, startClip);
   player.pushMovie(movie);
   player.start();
 }

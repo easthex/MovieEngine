@@ -1,46 +1,46 @@
 <?xml version="1.0" encoding="utf-8"?>
 <movie xmlns="mv" id="npl" desc="NPL 图片全部 tween 效果遍历示例">
-  <clip>
+  <clip id="fadeIn">
     <image src="assets/bg/npl001.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="flyIn">
     <image src="assets/bg/npl002.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="flyIn" direction="left" distance="300" duration="0.9" easing="cubicOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="zoomIn">
     <image src="assets/bg/npl003.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="zoomIn" scaleFrom="0.8" duration="0.9" easing="cubicOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="spinIn">
     <image src="assets/bg/npl001.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="spinIn" rotateFrom="-180" duration="1" easing="cubicOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="flipInX">
     <image src="assets/bg/npl002.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="flipInX" duration="0.9" easing="backOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="flipInY">
     <image src="assets/bg/npl003.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="flipInY" duration="0.9" easing="backOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="shake">
     <image src="assets/bg/npl001.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="shake" distance="14" duration="0.12" repeat="6" yoyo="true" easing="sineInOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="wobble">
     <image src="assets/bg/npl002.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="wobble" skewFrom="-8" duration="0.18" repeat="6" yoyo="true" easing="sineInOut"/>
     </image>
   </clip>
-  <clip>
+  <clip id="flashbackIn">
     <image src="assets/bg/npl003.png" x="0" y="48" width="960" height="444" duration="2.6">
       <tween effect="flashbackIn" duration="1.2" easing="cubicInOut"/>
     </image>

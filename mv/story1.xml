@@ -2,39 +2,45 @@
 <movie xmlns="mv" id="story1" desc="明末MV - 白姊芸的追忆">
   <clip>
     <music src="assets/chiqingzhong.mp3" volume="0.5" begin="2" end="180" loop="true" crossfade="0.1"/>
+    <label width="800" delay="0.5" text="白姊芸的追忆" x="480" y="250" align="center" font="Microsoft YaHei" size="40" color="#ffff00" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+      <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+    </label>
+    <label width="800" delay="1.5" text="东方遥月作品" x="480" y="300" align="center" font="Microsoft YaHei" size="16" color="#ff0000" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+      <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+    </label>       
   </clip>
-  <clip>
+  <clip id="lb001">
     <image id="bg1" src="assets/bg/lb001.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
     <label width="800" delay="1" duration="3" text="李定国：无常？" x="480" y="520" align="center" baseline="bottom" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
-    <sound delay="1" src="assets/cv/ldg_wuchang.wav" volume="3" />
+    <sound delay="1" src="assets/cv/ldg_wuchang.wav" volume="3"/>
   </clip>
-  <clip>
+  <clip id="lb002">
     <image id="bg2" src="assets/bg/lb002.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
     <remove delay="2" target="bg1" />
     <label width="800" delay="1" duration="3" text="白姊芸：不过随心一奏，叫定国见笑了。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
-      <tween effect="fadeIn" duration="0.9" easing="quadOut" volume="2" />
+      <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
-    <sound delay="1" src="assets/cv/bzy_suixinyizou.wav" />
+    <sound delay="1" src="assets/cv/bzy_suixinyizou.wav" volume="2"/>
     <label width="800" delay="4" duration="5" text="李定国：未曾想，无常不仅武艺超群，亦通晓音律。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
     <sound delay="4" src="assets/cv/ldg_tongxiaoyinlv.wav" volume="3" />
     <label width="800" delay="9" duration="5" text="白姊芸：我原先亦是一窍不通，蒙何大哥指点，才略懂皮毛。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
-      <tween effect="fadeIn" duration="0.9" easing="quadOut" volume="2" />
+      <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
-    <sound delay="9" src="assets/cv/bzy_yiqiaobutong.wav" />
+    <sound delay="9" src="assets/cv/bzy_yiqiaobutong.wav" volume="2"/>
     <label width="800" delay="14" duration="6" text="李定国：说起何兄，他近来可好？怎的不与你一同前来？" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
     <sound delay="14" src="assets/cv/ldg_shuoqihexiong.wav" volume="3"/>
   </clip>
-  <clip>
+  <clip id="lb003">
     <image id="bg1" src="assets/bg/lb003.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -44,7 +50,7 @@
     </label>
     <sound delay="2" src="assets/cv/bzy_hedageta.wav" volume="2"/> 
   </clip>
-  <clip>
+  <clip id="bh001">
     <image id="bg2" src="assets/bg/bh001.png" x="0" y="0" width="960" height="540">
       <tween effect="flashbackIn" duration="1.2" easing="cubicInOut"/>
     </image>
@@ -62,7 +68,7 @@
     </label>    
     <sound delay="12" src="assets/cv/hyz_liuwoshenbian.wav" volume="3"/> 
   </clip>
-  <clip>
+  <clip id="bh002">
     <image id="bg1" src="assets/bg/bh002.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -76,7 +82,7 @@
     </label>    
     <sound delay="6" src="assets/cv/hyz_bubiduoli.wav" volume="3"/> 
   </clip>
-  <clip>
+  <clip id="bh003">
     <image id="bg2" src="assets/bg/bh003.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -90,7 +96,7 @@
     </label>
     <sound delay="5" src="assets/cv/hyz_qiemoqingdi.wav" volume="3"/> 
   </clip>
-  <clip>
+  <clip id="bh004">
     <image id="bg1" src="assets/bg/bh004.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -100,7 +106,7 @@
     </label>
     <sound delay="1" src="assets/cv/bzy_zaole.wav" volume="2"/> 
   </clip>
-  <clip>
+  <clip id="bh005">
     <image id="bg2" src="assets/bg/bh005.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -110,7 +116,7 @@
     </label>
     <sound delay="1" src="assets/cv/hyz_ziyunzhushou.wav" volume="3"/> 
   </clip>
-  <clip>
+  <clip id="bh006">
     <image id="bg1" src="assets/bg/bh006.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -124,7 +130,7 @@
     </label>
     <sound delay="6" src="assets/cv/bzy_en.wav" volume="2"/> 
   </clip>
-  <clip>
+  <clip id="bh007">
     <image id="bg2" src="assets/bg/bh007.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -138,7 +144,7 @@
     </label>
     <sound delay="5" src="assets/cv/hyz_yunixianghe.wav" volume="3"/>  
   </clip>
-  <clip>
+  <clip id="bh008">
     <image id="bg1" src="assets/bg/bh008.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -156,34 +162,39 @@
     </label>
     <sound delay="9" src="assets/cv/bzy_en.wav" volume="2"/> 
   </clip>
-  <clip>
+  <clip id="bh009">
     <image id="bg2" src="assets/bg/bh009.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
     <remove delay="2" target="bg1" />
-    <label width="800" delay="1" duration="3" text="何有哉：姊芸，刚有人丢在船边的。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    <label width="800" delay="1" duration="4" text="何有哉：姊芸，刚有人丢在船边的。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
-    <label width="800" delay="4" duration="3" text="白姊芸：钰儿在他们手上……" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    <sound delay="1" src="assets/cv/hyz_diuzaichuanbian.wav" volume="3"/> 
+    <label width="800" delay="5" duration="3" text="白姊芸：钰儿……在他们手上……" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label>    
+    </label>
+    <sound delay="5" src="assets/cv/bzy_tamenshoushang.wav" volume="2"/> 
   </clip>
-  <clip>
+  <clip id="bh010">
     <image id="bg1" src="assets/bg/bh010.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
     <remove delay="2" target="bg2" />
-    <label width="800" delay="1" duration="5" text="何有哉：此行凶险万分，我带人埋伏在外，一旦有变……" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    <label width="800" delay="1" duration="5" text="何有哉：此行凶险万分，我带人埋伏在外，一旦有变，我……" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
+    <sound delay="1" src="assets/cv/hyz_xiongxianwanfen.wav" volume="3"/> 
     <label width="800" delay="6" duration="2" text="白姊芸：不行！" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label>    
-    <label width="800" delay="8" duration="7" text="白姊芸：黎麟要的只我一人，若你们跟随，他必定立时加害钰儿。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    </label>
+    <sound delay="6" src="assets/cv/bzy_buxing.wav" volume="2"/> 
+    <label width="800" delay="8" duration="6" text="白姊芸：黎麟要的只我一人，若你们跟随，他必定立时加害钰儿。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label>    
+    </label>
+    <sound delay="8" src="assets/cv/bzy_lilingyaode.wav" volume="2"/> 
   </clip>
-  <clip>
+  <clip id="bh011">
     <image id="bg2" src="assets/bg/bh011.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -191,17 +202,21 @@
     <label width="800" delay="1" duration="8" text="何有哉：姊芸，你……到底发生了什么？若是受了委屈，只管告诉我。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
-    <label width="800" delay="9" duration="6" text="白姊芸：我与他做了交换。只要钰儿平安，其余都不重要。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
-      <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label> 
-    <label width="800" delay="15" duration="3" text="何有哉：交换？" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    <sound delay="1" src="assets/cv/hyz_shouleweiqu.wav" volume="3"/> 
+    <label width="800" delay="9" duration="5" text="白姊芸：我与他做了交换。只要钰儿平安，其余都不重要。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
-    <label width="800" delay="18" duration="5" text="白姊芸：不必多问。事情已了，我们尽快开船。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    <sound delay="9" src="assets/cv/bzy_zuolejiaohuan.wav" volume="2"/> 
+    <label width="800" delay="14" duration="3" text="何有哉：交换？" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label>       
+    </label>
+    <sound delay="14" src="assets/cv/hyz_jiaohuan.wav" volume="3"/> 
+    <label width="800" delay="17" duration="5" text="白姊芸：不必多问。事情已了，我们尽快开船。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+      <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+    </label>
+    <sound delay="17" src="assets/cv/bzy_shiqingyiliao.wav" volume="2"/>     
   </clip>
-  <clip>
+  <clip id="bh012">
     <image id="bg1" src="assets/bg/bh012.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -209,14 +224,16 @@
     <label width="800" delay="1" duration="5" text="何有哉：天色晚了，钰儿……也该好好安置。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
+    <sound delay="1" src="assets/cv/hyz_haohaoanzhi.wav" volume="3"/> 
     <label width="800" delay="6" duration="2" text="白姊芸：……" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>    
-    <label width="800" delay="8" duration="8" text="何有哉：那……便由你抱着，我们慢慢走，寻一处安稳之地，让钰儿……好好安息。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    <label width="800" delay="8" duration="10" text="何有哉：那……便由你抱着，我们慢慢走，寻一处安稳之地，让钰儿……好好安息。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label>    
+    </label>
+    <sound delay="8" src="assets/cv/hyz_haohaoanxi.wav" volume="3"/> 
   </clip>
-  <clip>
+  <clip id="bh013">
     <image id="bg2" src="assets/bg/bh013.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
@@ -224,34 +241,46 @@
     <label width="800" delay="1" duration="4" text="白姊芸：那些倭寇，说我是索命的无常。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
+    <sound delay="1" src="assets/cv/bzy_naxiewokong.wav" volume="2"/> 
     <label width="800" delay="5" duration="3" text="白姊芸：既如此，我便是无常。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
+    <sound delay="5" src="assets/cv/bzy_woshiwuchang.wav" volume="2"/> 
     <label width="800" delay="8" duration="7" text="白姊芸：人间已无白姊芸，世间只余白无常。以后，便以无常相称。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label> 
+    <sound delay="8" src="assets/cv/bzy_renjianwuyun.wav" volume="2"/> 
     <label width="800" delay="15" duration="3" text="何有哉：好，无常。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </label>
+    <sound delay="15" src="assets/cv/hyz_haowuchang.wav" volume="3"/> 
     <label width="800" delay="18" duration="5" text="何有哉：无论你是谁，我都在你身边。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label>       
+    </label>
+    <sound delay="18" src="assets/cv/hyz_wulunnishishui.wav" volume="3"/>
   </clip>
-  <clip>
+  <clip id="bh014">
     <image id="bg1" src="assets/bg/bh014.png" x="0" y="0" width="960" height="540">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
     </image>
     <remove delay="2" target="bg2" />
     <label width="800" delay="1" duration="3" text="无常：珍重。" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label> 
-    <label width="800" delay="4" duration="5" text="何有哉：无常……你去了哪里？" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
+    </label>
+    <sound delay="1" src="assets/cv/bzy_zhenzhong.wav" volume="2"/>
+    <label width="800" delay="4" duration="5" text="何有哉：无常……你到底……去了哪里？" x="480" y="520" align="center" font="Microsoft YaHei" size="28" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="bottom">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label> 
+    </label>
+    <sound delay="4" src="assets/cv/hyz_qulenali.wav" volume="3"/>
   </clip>
   <clip>
-    <label width="800" text="未完待续" x="480" y="270" align="center" font="Microsoft YaHei" size="40" color="#ffff00" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+    <label width="800" delay="1" text="未 完 待 续" x="480" y="250" align="center" font="Microsoft YaHei" size="40" color="#ffff00" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
       <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-    </label>    
+    </label>
+    <label width="800" delay="3" text="欲知后事，请关注我" x="480" y="300" align="center" font="Microsoft YaHei" size="16" color="#ffffff" stroke-color="#000000" stroke-width="3" stroke-opacity="1" baseline="middle">
+      <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
+    </label>       
+  </clip>
+  <clip delay="3">
   </clip>
 </movie>

@@ -5,7 +5,7 @@
 // - concurrent 的 movie 与当前 movie 并发执行
 // - movie 完成后触发回调，并继续执行下一个等待的 movie
 
-import { movieRuntime } from './MovieRuntime.js?v=20261229094347';
+import { movieRuntime } from './MovieRuntime.js?v=20261230020813';
 
 export class MoviePlayer {
   constructor(runtime = movieRuntime) {
@@ -79,6 +79,28 @@ export class MoviePlayer {
     }
     this.paused = false;
     if (!this.running) this.start();
+    return true;
+  }
+
+  // 在 movie 启动前定位起始 clip：优先按 clip id，其次按 1 开始的序号（0 也表示第一个）。
+  applyStartClip(movie, clipRef) {
+    if (!movie || !Array.isArray(movie.clips) || movie.clips.length === 0) return false;
+    const key = String(clipRef || '').trim();
+    if (!key) return false;
+    let index = movie.clips.findIndex((clip) => String(clip.id) === key);
+    if (index < 0 && /^\d+$/.test(key)) {
+      const num = parseInt(key, 10);
+      if (num === 0) index = 0;
+      else if (num >= 1 && num <= movie.clips.length) index = num - 1;
+    }
+    if (index < 0) {
+      console.warn(`[MoviePlayer] movie ${movie.id} 中找不到起始 clip: ${key}`);
+      return false;
+    }
+    movie.clipIdx = index;
+    movie.started = false;
+    movie.completed = false;
+    movie.skipped = false;
     return true;
   }
 

@@ -207,6 +207,20 @@ python -m http.server 8080
 - 弹层是 Canvas 对象，会出现在编辑器对象窗口中，也受 `clear` / `remove` 管理
 - 暂停时入场 tween 自动冻结
 
+## 从指定 clip 开始测试
+
+`play.html` 和 `edit.html` 支持通过 URL 参数 `clip` 指定起始 clip：
+
+```text
+play.html?mv=npl&clip=flipInX
+play.html?mv=npl&clip=5
+edit.html?mv=npl&clip=flipInX
+```
+
+- 优先按 `<clip id="...">` 匹配
+- 没有匹配到 id 时，按数字序号匹配（从 1 开始，`0` 也表示第一个）
+- `edit.html` 还支持 `mv` 参数自动选中对应 movie
+
 ## 生成视频
 
 `edit.html` 控制面板中的“生成视频”按钮会从头播放当前选中的 movie，并实时录制舞台画面与音频，播放完成后自动下载视频文件。

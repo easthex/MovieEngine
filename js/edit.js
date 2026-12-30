@@ -2,11 +2,11 @@
 // 编辑/调试页面入口：加载 movie XML，预加载当前 movie 及其跳转目标 movie 的资源，
 // 显示进度条，资源加载完成后才允许点击播放按钮。
 
-import { MovieInfo } from './MovieInfo.js?v=20261229094347';
-import { MoviePlayer } from './MoviePlayer.js?v=20261229094347';
-import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261229094347';
-import { movieRuntime } from './MovieRuntime.js?v=20261229094347';
-import { readXmlString } from './MovieNode.js?v=20261229094347';
+import { MovieInfo } from './MovieInfo.js?v=20261230020813';
+import { MoviePlayer } from './MoviePlayer.js?v=20261230020813';
+import { MovieRecorder, isRecordingSupported } from './MovieRecorder.js?v=20261230020813';
+import { movieRuntime } from './MovieRuntime.js?v=20261230020813';
+import { readXmlString } from './MovieNode.js?v=20261230020813';
 import {
   createLoadContext,
   loadMovieFromUrl,
@@ -15,12 +15,12 @@ import {
   getCachedMovie,
   fetchText,
   withVersion,
-} from './MovieLoader.js?v=20261229094347';
+} from './MovieLoader.js?v=20261230020813';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261229094347';
+} from './MoviePreloader.js?v=20261230020813';
 
 const els = {
   movieSelect: document.getElementById('movie-select'),
@@ -49,6 +49,16 @@ movieRuntime.setCanvas(els.stageCanvas);
 movieRuntime.addScene('main');
 
 const player = new MoviePlayer(movieRuntime);
+
+const pageParams = new URLSearchParams(location.search);
+const initialMovieParam = (() => {
+  let mv = (pageParams.get('mv') || '').trim();
+  if (!mv) return '';
+  if (/\.xml$/i.test(mv)) mv = mv.slice(0, -4);
+  if (/^\d+$/.test(mv)) return `test${mv}`;
+  return mv;
+})();
+const startClipRef = (pageParams.get('clip') || '').trim();
 
 const manifest = [];
 let manifestList = [];
@@ -591,6 +601,7 @@ async function preloadMovieForSelected() {
 function playSelected() {
   if (!selectedLoaded || !selectedMovie) return;
   const movie = selectedMovie.clone();
+  if (startClipRef) player.applyStartClip(movie, startClipRef);
   player.pushMovie(movie);
   player.start();
   setInspectorMovie(movie);
@@ -631,6 +642,7 @@ async function handleLocalXml(xmlText, name) {
 
     // 本地文件加载完成后自动播放
     const clone = movie.clone();
+    if (startClipRef) player.applyStartClip(clone, startClipRef);
     player.pushMovie(clone);
     player.start();
     setInspectorMovie(clone);
@@ -708,6 +720,7 @@ async function startRecording() {
   }
 
   const movie = selectedMovie.clone();
+  if (startClipRef) player.applyStartClip(movie, startClipRef);
   recording = true;
   recordMovie = movie;
   recordActiveSeen = false;
@@ -903,6 +916,19 @@ els.stage.addEventListener('drop', async (event) => {
 (async () => {
   setProgress(0, '加载样式...');
   await loadManifest();
+  if (initialMovieParam) {
+    const entry = manifestList.find((item) => {
+      const id = String(item.id || '');
+      const fileBase = String(item.file || '').split('/').pop().replace(/\.xml$/i, '');
+      return id === initialMovieParam || fileBase === initialMovieParam;
+    });
+    if (entry) {
+      els.movieSelect.value = String(entry.id);
+      log(`URL 指定 movie: ${entry.id}`);
+    } else {
+      log(`URL 指定的 movie 不存在: ${initialMovieParam}`);
+    }
+  }
   const cssOk = await waitForStylesheets();
   if (!cssOk) {
     log('样式加载失败，请强制刷新页面重试');
