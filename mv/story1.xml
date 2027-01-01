@@ -1,5 +1,5 @@
   <?xml-model href="movie.xsd" type="application/xml" schematypens="http://www.w3.org/2001/XMLSchema"?>
-  <movie xmlns="mv" id="story1" desc="明末MV - 白姊芸的追忆1">
+  <movie xmlns="mv" id="story1" desc="明末MV - 白姊芸的追忆-1">
     <clip id="lb001">
       <image id="bg1" src="assets/bg/lb001.png" x="0" y="0" width="960" height="540">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>

@@ -1,5 +1,30 @@
 [
   {
+    "id": "npl",
+    "file": "mv/npl.xml",
+    "name": "NPL 图片全部 tween 效果遍历示例"
+  },
+  {
+    "id": "story0",
+    "file": "mv/story0.xml",
+    "name": "明末MV - 白姊芸的追忆-begin"
+  },
+  {
+    "id": "story1",
+    "file": "mv/story1.xml",
+    "name": "明末MV - 白姊芸的追忆-1"
+  },
+  {
+    "id": "story2",
+    "file": "mv/story2.xml",
+    "name": "明末MV - 白姊芸的追忆-2"
+  },
+  {
+    "id": "story100",
+    "file": "mv/story100.xml",
+    "name": "明末MV - 白姊芸的追忆end"
+  },
+  {
     "id": "test1",
     "file": "mv/test1.xml",
     "name": "基础播放：音乐 + 图片 + 音效"
@@ -12,7 +37,7 @@
   {
     "id": "test3",
     "file": "mv/test3.xml",
-    "name": "模板继承"
+    "name": "模板继承：复制 test1 并插入新 clip"
   },
   {
     "id": "test4",
@@ -27,21 +52,11 @@
   {
     "id": "test6",
     "file": "mv/test6.xml",
-    "name": "序列帧精灵：Sprite 动作"
+    "name": "序列帧精灵：wait / walk / run / attack / hurt / weak / cast / dead"
   },
   {
     "id": "test7",
     "file": "mv/test7.xml",
     "name": "Tween / 缓动 / Canvas Choice 测试"
-  },
-  {
-    "id": "story1",
-    "file": "mv/story1.xml",
-    "name": "故事背景：每5秒切换背景图，随机入场效果"
-  },
-  {
-    "id": "npl",
-    "file": "mv/npc.xml",
-    "name": "NPC 图片翻转 / 扭曲 / 抖动示例"
   }
 ]

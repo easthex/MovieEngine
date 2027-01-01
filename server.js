@@ -57,6 +57,26 @@ function readMovieMeta(fileName) {
   };
 }
 
+function syncMovieManifest(movies) {
+  const manifestPath = path.join(ROOT, 'mv', 'movies.json');
+  const content = `${JSON.stringify(movies, null, 2)}\n`;
+  try {
+    if (fs.readFileSync(manifestPath, 'utf8') === content) return;
+  } catch (err) {
+    if (err.code !== 'ENOENT') {
+      console.error('[server] 读取 mv/movies.json 失败:', err.message);
+      return;
+    }
+  }
+
+  try {
+    fs.writeFileSync(manifestPath, content, 'utf8');
+    console.log(`[server] 已更新 mv/movies.json (${movies.length} 个 movie)`);
+  } catch (err) {
+    console.error('[server] 写入 mv/movies.json 失败:', err.message);
+  }
+}
+
 function listMovies() {
   const mvDir = path.join(ROOT, 'mv');
   let files = [];
@@ -66,9 +86,11 @@ function listMovies() {
       .sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
   } catch (err) {
     console.error('[server] 读取 mv 目录失败:', err.message);
+    return [];
   }
   const movies = files.map(readMovieMeta);
   movies.sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true, sensitivity: 'base' }) || a.file.localeCompare(b.file));
+  syncMovieManifest(movies);
   return movies;
 }
 

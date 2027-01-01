@@ -1,5 +1,5 @@
   <?xml-model href="movie.xsd" type="application/xml" schematypens="http://www.w3.org/2001/XMLSchema"?>
-  <movie xmlns="mv" id="story0" desc="明末MV - 白姊芸的追忆begin">
+  <movie xmlns="mv" id="story0" desc="明末MV - 白姊芸的追忆-begin">
     <clip>
       <image src="assets/bg/black.png" />
       <music src="assets/chiqingzhong.mp3" volume="0.5" begin="2" end="180" loop="true" crossfade="0.1"/>
