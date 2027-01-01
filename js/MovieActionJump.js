@@ -3,9 +3,9 @@
 // 属性：movie / clip（同时存在时优先执行 movie）、delay、id。
 // clip 仅在未指定 movie 时有效，表示当前 movie 内的目标 clip。
 
-import { MovieAction } from './MovieAction.js?v=20261230100810';
-import { readXmlString } from './MovieNode.js?v=20261230100810';
-import { movieRuntime } from './MovieRuntime.js?v=20261230100810';
+import { MovieAction } from './MovieAction.js?v=20270101015127';
+import { readXmlString } from './MovieNode.js?v=20270101015127';
+import { movieRuntime } from './MovieRuntime.js?v=20270101015127';
 
 export class MovieActionJump extends MovieAction {
   constructor(xmlNode = null) {

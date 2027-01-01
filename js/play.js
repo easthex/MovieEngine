@@ -2,19 +2,19 @@
 // 全屏播放页面入口：从 URL query 读取 mv 参数（mv=1 -> mv/test1.xml），
 // 预加载当前 movie 及其跳转目标 movie 的全部资源并显示进度条，加载完成后播放。
 
-import { MoviePlayer } from './MoviePlayer.js?v=20261230100810';
-import { movieRuntime } from './MovieRuntime.js?v=20261230100810';
+import { MoviePlayer } from './MoviePlayer.js?v=20270101015127';
+import { movieRuntime } from './MovieRuntime.js?v=20270101015127';
 import {
   createLoadContext,
   loadMovieByRef,
   loadMovieDependencies,
   getCachedMovie,
-} from './MovieLoader.js?v=20261230100810';
+} from './MovieLoader.js?v=20270101015127';
 import {
   collectResourcesFromMovies,
   preloadResources,
   waitForStylesheets,
-} from './MoviePreloader.js?v=20261230100810';
+} from './MoviePreloader.js?v=20270101015127';
 
 const els = {
   stageCanvas: document.getElementById('stage-canvas'),
