@@ -13,6 +13,6 @@
     <clip delay="1">
       <remove target="lbTitle" />
       <remove target="lbAuthor" />
-      <jump movie="story1"/>
+      <jump movie="story2"/>
     </clip>
   </movie>

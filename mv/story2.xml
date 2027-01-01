@@ -41,24 +41,19 @@
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </image>
       <remove delay="2" target="bg1" />
-      <label width="800" delay="1" duration="3" text="无常：不好！" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <label width="800" delay="1" duration="3" text="无常：!!!" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </label>
-      <sound delay="5" src="assets/cv/bzy_buhao.wav" volume="2"/>
     </clip>
     <clip id="bh017">
       <image id="bg1" src="assets/bg/bh017.png" x="0" y="0" width="960" height="540">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </image>
       <remove delay="2" target="bg2" />
-      <label width="800" delay="1" duration="2" text="无常：唔！" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <label width="800" delay="1" duration="4" text="何有哉：无常！无常！" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </label>
-      <sound delay="1" src="assets/cv/bzy_wu.wav" volume="2"/>
-      <label width="800" delay="3" duration="4" text="何有哉：无常！无常！" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
-        <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
-      </label>
-      <sound delay="3" src="assets/cv/hyz_wuchangwuchang.wav" volume="3"/>
+      <sound delay="1" src="assets/cv/hyz_wuchangwuchang.wav" volume="3"/>
     </clip>
     <clip id="bh018">
       <image id="bg2" src="assets/bg/bh018.png" x="0" y="0" width="960" height="540">
@@ -69,7 +64,7 @@
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </label>
       <sound delay="1" src="assets/cv/bzy_huniwuyang.wav" volume="2"/>
-      <label width="800" delay="5" duration="4" text="何有哉：无常……撑住，我寻人为你疗伤。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <label width="800" delay="5" duration="4" text="何有哉：撑住，我寻人为你疗伤。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </label>
       <sound delay="5" src="assets/cv/hyz_weiniliaoshang.wav" volume="3"/>
@@ -79,17 +74,17 @@
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </image>
       <remove delay="2" target="bg2" />
-      <label width="800" delay="1" duration="6" text="何有哉：撑住！听闻蜀王祠的禄祭祀医术高明，我这便带你去。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <label width="800" delay="1" duration="6" text="何有哉：听闻蜀王祠……祭祀医术高明，我这便带你去。" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </label>
-      <sound delay="1" src="assets/cv/hyz_wuchangwuchang.wav" volume="3"/>
+      <sound delay="1" src="assets/cv/hyz_yishugaoming.wav" volume="3"/>
     </clip>
     <clip id="bh020">
       <image id="bg2" src="assets/bg/bh020.png" x="0" y="0" width="960" height="540">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </image>
       <remove delay="2" target="bg1" />
-      <label width="800" delay="1" duration="2" text="何有哉：……" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
+      <label width="800" delay="1" duration="3" text="何有哉：……" x="480" y="520" align="center" baseline="bottom" font="KaiTi" size="28" color="#fff8ec" stroke-color="#000000" stroke-width="3" stroke-opacity="1">
         <tween effect="fadeIn" duration="0.9" easing="quadOut"/>
       </label>
     </clip>  
